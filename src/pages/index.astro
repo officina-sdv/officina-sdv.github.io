@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Landing from '../layouts/Landing.astro';
 import { repo, discussions } from '../site.mjs';
+import { questions } from '../data/questions';
 import kubernetes from '../assets/stack/kubernetes.svg?raw';
 import argo from '../assets/stack/argo.svg?raw';
 import github from '../assets/stack/github.svg?raw';
@@ -91,6 +92,12 @@ const ways = [
   { icon: 'branch', title: 'Contribute', text: 'Engineers, mods, test benches or hardware. Every contribution is reviewed in the open.', label: 'Open the Officina SDV repository', href: repo },
   { icon: 'layers', title: 'Steer', text: 'Help set the roadmap and the open governance the project will run under.', label: 'Discuss the roadmap on GitHub', href: discussions },
 ];
+// The same questions and answers for search engines. "<" is escaped so the text cannot close the script.
+const faq = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: questions.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })),
+}).replace(/</g, '\\u003c');
 const channels = [
   { label: 'Discussions', href: discussions },
   { label: 'Issues', href: `${repo}/issues` },
@@ -196,6 +203,28 @@ const channels = [
         <Image src={reportPass} alt="The report of a run that passed: Run: PASS. Every expected target ran and both results are pass." widths={[420, 640]} sizes="(max-width: 960px) 100vw, 460px" />
       </a>
     </div>
+  </section>
+
+  <section id="questions">
+    <div class="wrap qa">
+      <div class="qa-head">
+        <p class="eyebrow">Questions and answers</p>
+        <h2>What OEM and Tier&#8209;1 teams ask first.</h2>
+        <p class="intro">From architects, platform leads and programme managers who look for a factory for vehicle software. Where an answer describes something that is not built yet, it says so.</p>
+      </div>
+      <div class="qa-list">
+        {questions.map((x, i) => (
+          <details name="questions" open={i === 0}>
+            <summary><span>{x.q}</span></summary>
+            <div class="answer">
+              <p>{x.a}</p>
+              {x.more && <a href={x.more.href}>{x.more.label}</a>}
+            </div>
+          </details>
+        ))}
+      </div>
+    </div>
+    <script type="application/ld+json" set:html={faq} />
   </section>
 
   <section class="band" id="get-involved">
@@ -375,15 +404,29 @@ const channels = [
   .channels a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); }
   .channels a:hover { border-color: var(--accent); }
 
+  .qa { display: grid; grid-template-columns: 1fr 1.5fr; gap: 56px; align-items: start; }
+  .qa-list { border-top: 1px solid var(--line); }
+  .qa-list details { border-bottom: 1px solid var(--line); }
+  .qa-list summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 0; min-height: 44px; cursor: pointer; list-style: none; font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.3; }
+  .qa-list summary::-webkit-details-marker { display: none; }
+  .qa-list summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: 6px 4px 0 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform 0.2s; }
+  .qa-list details[open] summary::after { transform: rotate(-135deg); margin-top: 11px; }
+  .qa-list summary:hover::after { border-color: var(--fg); }
+  .answer { display: grid; gap: 10px; padding: 0 28px 22px 0; }
+  .answer p { color: var(--muted); max-width: 62ch; }
+  .answer a { justify-self: start; color: var(--accent); font-weight: 600; font-size: 15px; text-decoration: none; padding-block: 6px; }
+  .answer a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
 
   @media (prefers-reduced-motion: reduce) {
-    .way, .example-shot { transition: none; }
+    .way, .example-shot, .qa-list summary::after { transition: none; }
     .way:hover, .example-shot:hover, .btn:active { transform: none; }
     .cursor { animation: none; }
   }
   @media (max-width: 960px) {
     section { padding: 64px 0; }
     .hero-grid, .example { grid-template-columns: 1fr; gap: 40px; }
+    .qa { grid-template-columns: 1fr; gap: 32px; }
     .cards.three { grid-template-columns: 1fr 1fr; }
     .gains { grid-template-columns: 1fr; }
     .cards.four { grid-template-columns: 1fr 1fr; }
