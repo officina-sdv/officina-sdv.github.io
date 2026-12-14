@@ -1,0 +1,337 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// An animated engineering diagram in SVG: boxes, decisions, stores and groups joined by arrows.
+// Coordinates are given by the page; edges are drawn straight or with one elbow unless a path is given.
+// A pulse travels along the edges step by step (`runs`), each box lights up when reached and stays
+// marked as done; an optional note on an edge appears next to the box it reaches. Several runs show
+// alternative paths one after the other (for example the yes and the no of a decision).
+// Colours: blue is flow, green is done or passed, red only marks errors and refusals.
+export interface Node {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
+  sub?: string;
+  kind?: 'ofc' | 'ext' | 'store' | 'decision' | 'terminal' | 'plain' | 'bad' | 'good' | 'warn';
+  href?: string;
+  desc?: string;
+}
+export interface Edge {
+  from?: string;
+  to?: string;
+  d?: string;
+  label?: string;
+  lx?: number;
+  ly?: number;
+  dashed?: boolean;
+  both?: boolean;
+  tone?: 'accent' | 'muted';
+  note?: string;
+}
+export interface Group {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
+  dashed?: boolean;
+  tone?: 'accent' | 'muted';
+}
+// A run is a list of steps; a step is an edge index, several edge indexes travelling together,
+// a node id, or several node ids lighting up together.
+type Step = number | number[] | string | string[];
+interface Props {
+  title: string;
+  caption?: string;
+  width?: number;
+  height: number;
+  nodes: Node[];
+  edges?: Edge[];
+  groups?: Group[];
+  runs?: Step[][];
+}
+import { lookup } from './glossary';
+const { title, caption, width = 720, height, nodes: given, edges = [], groups = [], runs } = Astro.props;
+// Each block gets its description and its page: from the page if given, otherwise from the glossary.
+const nodes = given.map((n) => {
+  const g = lookup(n.label, n.sub);
+  return { ...n, desc: n.desc ?? g?.desc, href: n.href ?? g?.href };
+});
+// Ids come from the title, so that two builds of the same commit give the same pages.
+const uid = `dg-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+
+// Path between two boxes: straight when aligned, otherwise one elbow through the middle.
+const route = (e: Edge) => {
+  if (e.d) return e.d;
+  const a = byId[e.from!];
+  const b = byId[e.to!];
+  const acx = a.x + a.w / 2, acy = a.y + a.h / 2, bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+  if (Math.abs(acy - bcy) < 2) {
+    return bcx > acx ? `M${a.x + a.w},${acy} H${b.x}` : `M${a.x},${acy} H${b.x + b.w}`;
+  }
+  if (Math.abs(acx - bcx) < 2) {
+    return bcy > acy ? `M${acx},${a.y + a.h} V${b.y}` : `M${acx},${a.y} V${b.y + b.h}`;
+  }
+  if (b.x >= a.x + a.w) {
+    const mx = (a.x + a.w + b.x) / 2;
+    return `M${a.x + a.w},${acy} H${mx} V${bcy} H${b.x}`;
+  }
+  return bcy > acy ? `M${acx},${a.y + a.h} V${(a.y + a.h + b.y) / 2} H${bcx} V${b.y}` : `M${acx},${a.y} V${(a.y + b.y + b.h) / 2} H${bcx} V${b.y + b.h}`;
+};
+// First and last point of a path made of M, H, V and L commands.
+const ends = (d: string) => {
+  const t = d.match(/[MHVL]|-?\d+(?:\.\d+)?/g)!;
+  let cmd = '', x = 0, y = 0, sx = 0, sy = 0, first = true;
+  for (let i = 0; i < t.length; ) {
+    if (/[MHVL]/.test(t[i])) { cmd = t[i++]; continue; }
+    if (cmd === 'M' || cmd === 'L') { x = +t[i]; y = +t[i + 1]; i += 2; if (first) { sx = x; sy = y; first = false; } }
+    else if (cmd === 'H') x = +t[i++];
+    else y = +t[i++];
+  }
+  return { sx, sy, ex: x, ey: y };
+};
+const nodeAt = (x: number, y: number) => nodes.find((n) => x >= n.x - 4 && x <= n.x + n.w + 4 && y >= n.y - 4 && y <= n.y + n.h + 4)?.id;
+// Label position: given, or the middle of the first segment.
+const labelAt = (e: Edge, d: string) => {
+  if (e.lx !== undefined && e.ly !== undefined) return { x: e.lx, y: e.ly };
+  const n = d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+  const [x0, y0] = n;
+  if (/^M[^HV]*H/.test(d)) return { x: (x0 + n[2]) / 2, y: y0 - 7 };
+  return { x: x0 + 6, y: (y0 + n[2]) / 2 + 4 };
+};
+const lw = (t: string) => t.length * 6.3 + 10;
+const drawn = edges.map((e) => {
+  const d = route(e);
+  const { sx, sy, ex, ey } = ends(d);
+  return { ...e, d, at: e.label ? labelAt(e, d) : null, src: e.from ?? nodeAt(sx, sy), dst: e.to ?? nodeAt(ex, ey) };
+});
+
+// The animation plan: every run flattened into steps, with the boxes each step reaches.
+const plan = (runs ?? [edges.length ? edges.map((_, i) => i) : nodes.map((n) => n.id)]).flatMap((run) =>
+  run.map((step, i) => {
+    const items = Array.isArray(step) ? step : [step];
+    const e = items.filter((v): v is number => typeof v === 'number');
+    const n = [...items.filter((v): v is string => typeof v === 'string'), ...e.map((j) => drawn[j].dst).filter((v): v is string => !!v)];
+    const s = i === 0 ? e.map((j) => drawn[j].src).filter((v): v is string => !!v) : [];
+    const note = e.map((j) => drawn[j].note).find(Boolean);
+    return { e, n, s, note, reset: i === 0, end: i === run.length - 1 };
+  }),
+);
+---
+
+<figure class="dg not-content" data-anim data-plan={JSON.stringify(plan)}>
+  <div class="scroll"><svg viewBox={`0 0 ${width} ${height}`} role="group" aria-labelledby={`${uid}-t`} style={`max-width:${width}px;--minw:${width}px`}>
+    <title id={`${uid}-t`}>{title}</title>
+    <defs>
+      <marker id={`${uid}-a`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="head" />
+      </marker>
+      <marker id={`${uid}-m`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="head muted" />
+      </marker>
+    </defs>
+
+    {groups.map((g) => (
+      <g class={`grp ${g.tone ?? 'muted'} ${g.dashed ? 'dashed' : ''}`}>
+        <rect x={g.x} y={g.y} width={g.w} height={g.h} rx="12" />
+        <text x={g.x + 12} y={g.y + 18}>{g.label}</text>
+      </g>
+    ))}
+
+    {drawn.map((e, i) => (
+      <path d={e.d} data-i={i} class={`edge ${e.tone ?? 'accent'} ${e.dashed ? 'dashed' : ''}`} marker-end={`url(#${uid}-${e.tone === 'muted' ? 'm' : 'a'})`} marker-start={e.both ? `url(#${uid}-${e.tone === 'muted' ? 'm' : 'a'})` : undefined} />
+    ))}
+
+    {nodes.map((n) => {
+      const cx = n.x + n.w / 2;
+      const cy = n.y + n.h / 2;
+      const body = (
+        <g class={`nd ${n.kind ?? 'plain'}`} data-id={n.id} data-tip-title={n.desc ? n.label : undefined} data-tip-desc={n.desc}>
+          {n.kind === 'decision' ? (
+            <polygon class="shape" points={`${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}`} />
+          ) : n.kind === 'store' ? (
+            <path class="shape" d={`M${n.x},${n.y + 8} a${n.w / 2},8 0 0 0 ${n.w},0 a${n.w / 2},8 0 0 0 ${-n.w},0 V${n.y + n.h - 8} a${n.w / 2},8 0 0 0 ${n.w},0 V${n.y + 8}`} />
+          ) : (
+            <rect class="shape" x={n.x} y={n.y} width={n.w} height={n.h} rx={n.kind === 'terminal' ? n.h / 2 : 8} />
+          )}
+          <text class="l" x={cx} y={n.sub ? cy - 3 : cy + 5}>{n.label}</text>
+          {n.sub && <text class="s" x={cx} y={cy + 14}>{n.sub}</text>}
+          <g class="badge" transform={`translate(${n.kind === 'decision' ? cx + n.w / 4 : n.x + n.w - 2} ${n.kind === 'decision' ? n.y + n.h / 4 : n.y + 2})`} aria-hidden="true">
+            <circle r="7.5" /><path d="M-3.4,0 l2.5,2.5 l4.3,-5" />
+          </g>
+        </g>
+      );
+      return n.href ? <a href={n.href} class="ln" aria-label={n.desc ? `${n.label}: ${n.desc}` : n.label}>{body}</a> : body;
+    })}
+
+    {drawn.filter((e) => e.at).map((e) => (
+      <g class="el">
+        <rect x={e.at!.x - lw(e.label!) / 2} y={e.at!.y - 11} width={lw(e.label!)} height="15" rx="4" />
+        <text x={e.at!.x} y={e.at!.y}>{e.label}</text>
+      </g>
+    ))}
+
+    <g class="note" aria-hidden="true"><rect rx="11" height="22" /><path class="tail" /><text y="15" /></g>
+  </svg></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  import { animate, ease } from './animate';
+  import { tips } from './tips';
+  import { swipeHint, follower } from './swipe';
+  type Step = { e: number[]; n: string[]; s: string[]; note?: string; reset: boolean; end: boolean };
+  const NS = 'http://www.w3.org/2000/svg';
+
+  document.querySelectorAll<HTMLElement>('figure.dg[data-anim]').forEach((fig) => {
+    const plan: Step[] = JSON.parse(fig.dataset.plan ?? '[]');
+    const svg = fig.querySelector('svg')!;
+    const width = svg.viewBox.baseVal.width;
+    const edge = (i: number) => svg.querySelector<SVGPathElement>(`path.edge[data-i="${i}"]`)!;
+    const node = (id: string) => svg.querySelector<SVGGElement>(`[data-id="${id}"]`);
+    const note = svg.querySelector<SVGGElement>('.note')!;
+    const follow = follower(fig.querySelector<HTMLElement>('.scroll')!);
+    const pulses: SVGCircleElement[] = [];
+    const pulse = (k: number) => {
+      while (pulses.length <= k) {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('r', '5');
+        c.setAttribute('class', 'pulse');
+        svg.append(c);
+        pulses.push(c);
+      }
+      return pulses[k];
+    };
+    const hidePulses = () => pulses.forEach((p) => p.classList.remove('live'));
+    const settle = () => svg.querySelectorAll('.nd.on').forEach((n) => n.classList.replace('on', 'done'));
+
+    const showNote = (text: string, id: string) => {
+      const target = node(id)?.querySelector<SVGGraphicsElement>('.shape');
+      if (!target) return;
+      const b = target.getBBox();
+      const t = note.querySelector('text')!;
+      t.textContent = text;
+      const w = t.getComputedTextLength() + 22;
+      const below = b.y < 34;
+      const x = Math.max(w / 2 + 2, Math.min(b.x + b.width / 2, width - w / 2 - 2));
+      const y = below ? b.y + b.height + 8 : b.y - 30;
+      note.querySelector('rect')!.setAttribute('x', String(-w / 2));
+      note.querySelector('rect')!.setAttribute('width', String(w));
+      t.setAttribute('x', '0');
+      note.querySelector('.tail')!.setAttribute('d', below ? 'M-5,0 L0,-6 L5,0 Z' : 'M-5,22 L0,28 L5,22 Z');
+      note.setAttribute('transform', `translate(${x} ${y})`);
+      const host = node(id)!;
+      note.classList.toggle('bad', host.classList.contains('bad'));
+      note.classList.toggle('ok', host.classList.contains('good'));
+      note.classList.toggle('warn', host.classList.contains('warn'));
+      note.classList.add('in');
+    };
+
+    animate(fig, {
+      count: plan.length,
+      travels: (k) => plan[k].e.length > 0,
+      begin: (k) => {
+        const st = plan[k];
+        note.classList.remove('in');
+        if (st.reset) {
+          svg.querySelectorAll('.nd').forEach((n) => n.classList.remove('on', 'done'));
+          svg.querySelectorAll('.edge').forEach((e) => e.classList.remove('hot', 'done'));
+          st.s.forEach((id) => node(id)?.classList.add('on'));
+        }
+        if (st.e.length) settle();
+        st.e.forEach((i) => edge(i).classList.add('hot'));
+      },
+      frame: (k, t) => {
+        const e = ease(t);
+        plan[k].e.forEach((i, j) => {
+          const w = edge(i);
+          const pt = w.getPointAtLength(w.getTotalLength() * e);
+          const p = pulse(j);
+          p.setAttribute('cx', String(pt.x));
+          p.setAttribute('cy', String(pt.y));
+          p.classList.add('live');
+        });
+      },
+      arrive: (k) => {
+        const st = plan[k];
+        hidePulses();
+        settle();
+        st.e.forEach((i) => edge(i).classList.replace('hot', 'done'));
+        st.n.forEach((id) => node(id)?.classList.add('on'));
+        if (st.note && st.n[0]) showNote(st.note, st.n[0]);
+        follow(st.n[0] ? node(st.n[0]) : null);
+      },
+      dwell: (k) => (plan[k].end ? 2200 : plan[k].note ? 1700 : 1100),
+    });
+    tips(fig);
+    swipeHint(fig, fig.querySelector<HTMLElement>('.scroll')!);
+  });
+</script>
+
+<style>
+  .dg { margin: 1.25rem 0 1.5rem; }
+  .scroll { overflow-x: auto; overflow-y: hidden; padding-block: 4px; }
+  @media (max-width: 50rem) { svg { min-width: var(--minw); } }
+  svg { display: block; width: 100%; height: auto; margin-inline: auto; font-family: var(--sl-font); overflow: visible; }
+  .grp rect { fill: none; stroke: var(--sl-color-gray-5); stroke-width: 1.2; }
+  .grp.accent rect { stroke: color-mix(in srgb, var(--dg-flow) 35%, var(--sl-color-gray-5)); fill: color-mix(in srgb, var(--dg-flow) 3%, transparent); }
+  .grp.dashed rect { stroke-dasharray: 5 4; }
+  .grp text { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--sl-color-gray-3); }
+  .grp.accent text { fill: var(--dg-flow); }
+
+  .edge { fill: none; stroke: var(--sl-color-gray-4); stroke-width: 1.4; transition: stroke 0.3s; }
+  .edge.dashed { stroke-dasharray: 5 4; }
+  .edge.done { stroke: color-mix(in srgb, var(--dg-flow) 45%, var(--sl-color-gray-4)); }
+  .edge.hot { stroke: var(--dg-flow); stroke-width: 1.8; }
+  .head { fill: var(--sl-color-gray-4); }
+
+  .nd .shape { fill: var(--sl-color-gray-6); stroke: var(--sl-color-gray-5); stroke-width: 1.2; transition: fill 0.3s, stroke 0.3s; }
+  .nd.ofc .shape { stroke: color-mix(in srgb, var(--dg-flow) 35%, var(--sl-color-gray-5)); }
+  .nd.ext .shape { stroke-dasharray: 4 3; fill: transparent; }
+  .nd.decision .shape { fill: var(--sl-color-black); stroke: var(--sl-color-gray-4); }
+  .nd.terminal .shape { fill: var(--sl-color-black); }
+  .nd.good .shape { stroke: var(--dg-ok); }
+  .nd.bad .shape { stroke: var(--dg-bad); stroke-dasharray: 4 3; }
+  .nd.warn .shape { stroke: var(--dg-warn); stroke-dasharray: 4 3; }
+  .nd.warn.on .shape { stroke: var(--dg-warn); fill: color-mix(in srgb, var(--dg-warn) 12%, var(--sl-color-gray-6)); }
+  .nd.warn.done .shape { stroke: var(--dg-warn); }
+  .nd .l { font-size: 12.5px; font-weight: 600; fill: var(--sl-color-white); text-anchor: middle; }
+  .nd .s { font-size: 10.5px; fill: var(--sl-color-gray-3); text-anchor: middle; }
+  .nd.on .shape { stroke: var(--dg-flow); stroke-width: 1.8; fill: color-mix(in srgb, var(--dg-flow) 12%, var(--sl-color-gray-6)); }
+  .nd.good.on .shape { stroke: var(--dg-ok); fill: color-mix(in srgb, var(--dg-ok) 14%, var(--sl-color-gray-6)); }
+  .nd.bad.on .shape { stroke: var(--dg-bad); fill: color-mix(in srgb, var(--dg-bad) 12%, var(--sl-color-gray-6)); }
+  /* Visited: a flow-tinted outline. Green is kept for blocks that mean passed (kind 'good'). */
+  .nd.done .shape { stroke: color-mix(in srgb, var(--dg-flow) 45%, var(--sl-color-gray-5)); }
+  .nd.good.done .shape { stroke: var(--dg-ok); }
+  .nd.bad.done .shape { stroke: var(--dg-bad); }
+  .badge { opacity: 0; transition: opacity 0.3s; }
+  .badge circle { fill: var(--dg-ok); }
+  .badge path { fill: none; stroke: var(--sl-color-black); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ln { cursor: pointer; }
+  .ln { outline: none; }
+  .ln:hover .shape, .ln:focus-visible .shape { stroke: var(--dg-flow); stroke-width: 1.8; }
+  .ln:focus-visible .shape { stroke-dasharray: 4 3; }
+
+  :global(.dg .pulse) { fill: var(--dg-flow); opacity: 0; }
+  :global(.dg .pulse.live) { opacity: 1; }
+  .note { opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  .note.in { opacity: 1; }
+  .note rect, .note .tail { fill: var(--dg-flow); }
+  .note.ok rect, .note.ok .tail { fill: var(--dg-ok); }
+  .note.bad rect, .note.bad .tail { fill: var(--dg-bad); }
+  .note.warn rect, .note.warn .tail { fill: var(--dg-warn); }
+  /* The ink on a coloured label is the page ground: dark in the dark theme, white in the light one. */
+  .note text { font-size: 11.5px; font-weight: 600; fill: var(--sl-color-black); text-anchor: middle; }
+
+  .el rect { fill: var(--sl-color-bg, var(--sl-color-black)); }
+  .el text { font-size: 10.5px; fill: var(--sl-color-gray-2); text-anchor: middle; }
+  figcaption { margin-top: 0.5rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .edge, .nd .shape, .badge, .note { transition: none; }
+  }
+</style>

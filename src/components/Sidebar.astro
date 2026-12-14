@@ -1,0 +1,32 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// One sidebar per section: only the top-level group that holds the current page is shown,
+// so sections never mix; a page outside every group gets no sidebar. On a phone this is the menu,
+// so it also carries the site's top-level navigation, which the top bar hides there.
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
+import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
+import { nav } from '../site.mjs';
+
+type Entry = { type: string; isCurrent?: boolean; entries?: Entry[] };
+const holdsCurrent = (e: Entry): boolean => (e.type === 'link' ? !!e.isCurrent : (e.entries ?? []).some(holdsCurrent));
+const { sidebar } = Astro.locals.starlightRoute;
+const section = (sidebar as Entry[]).filter(holdsCurrent);
+---
+
+<SidebarPersister>
+  <SidebarSublist sublist={section} />
+</SidebarPersister>
+
+<div class="md:sl-hidden">
+  <div class="site-nav">
+    {nav.map((l) => <a href={l.href}>{l.label}</a>)}
+  </div>
+  <MobileMenuFooter />
+</div>
+
+<style>
+  .site-nav { display: grid; margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid var(--sl-color-gray-5); }
+  .site-nav a { padding: 0.75rem 0.5rem; color: var(--sl-color-white); text-decoration: none; font-weight: 600; }
+</style>

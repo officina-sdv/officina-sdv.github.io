@@ -1,0 +1,75 @@
+---
+title: GitHub integration
+description: The message sequence from a GitHub pull request to an on-premises check in Officina SDV, with no inbound port and no personal access tokens.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Sequence from '../../../components/diagrams/Sequence.astro';
+import Diagram from '../../../components/diagrams/Diagram.astro';
+
+GitHub holds the code, the review and the merge decision. **officina-relay**, the GitHub adapter, runs inside your network: pull-request events come in, checks and merge-queue results go out.
+
+## From pull request to check
+
+<Sequence
+  title="Sequence of one pull request, from GitHub to a check"
+  caption="Solid arrows are requests; dashed arrows are replies on the same connection."
+  actors={[
+    { id: 'gh', label: 'GitHub', kind: 'ext' },
+    { id: 'relay', label: 'officina-relay' },
+    { id: 'sw', label: 'officina-switchboard' },
+    { id: 'argo', label: 'Argo Workflows' },
+    { id: 'ledger', label: 'officina-ledger' },
+  ]}
+  messages={[
+    { from: 'gh', label: 'pull request opened' },
+    { from: 'gh', label: 'check pending, job queued' },
+    { from: 'relay', to: 'gh', label: 'ask for work, outbound HTTPS' },
+    { from: 'gh', to: 'relay', label: 'job for this commit', reply: true },
+    { from: 'relay', to: 'sw', label: 'submit job' },
+    { from: 'sw', label: 'check caller role' },
+    { from: 'sw', to: 'argo', label: 'start workflow' },
+    { from: 'argo', to: 'gh', label: 'clone commit, short-lived App token' },
+    { from: 'argo', to: 'ledger', label: 'store results, write-once' },
+    { from: 'sw', to: 'relay', label: 'verdict and links', reply: true },
+    { from: 'relay', to: 'gh', label: 'check status, summary, links' },
+    { from: 'gh', label: 'green allows merge, red blocks' },
+  ]}
+/>
+
+## Network boundary
+
+<Diagram
+  title="Network boundary: officina-relay connects out to GitHub; nothing connects in"
+  height={230}
+  runs={[[0, 1, 2]]}
+  groups={[
+    { x: 10, y: 20, w: 220, h: 190, label: 'GitHub' },
+    { x: 290, y: 20, w: 420, h: 190, label: 'Your network', tone: 'accent' },
+  ]}
+  nodes={[
+    { id: 'gh', x: 35, y: 80, w: 170, h: 56, label: 'github.com', sub: 'or GitHub Enterprise Server', kind: 'ext' },
+    { id: 'relay', x: 320, y: 80, w: 160, h: 56, label: 'officina-relay', sub: 'runner in the cluster', kind: 'ofc' },
+    { id: 'ofc', x: 530, y: 80, w: 160, h: 56, label: 'Officina SDV', sub: 'builds, benches, evidence', kind: 'ofc' },
+  ]}
+  edges={[
+    { d: 'M320,98 H205', label: 'outbound HTTPS', lx: 262, ly: 91 },
+    { d: 'M205,120 H320', label: 'reply', lx: 262, ly: 135, tone: 'muted', dashed: true },
+    { from: 'relay', to: 'ofc', label: 'submit', note: 'Job submitted' },
+    { d: 'M120,180 H285', label: 'no inbound port needed', lx: 200, ly: 175, tone: 'muted', dashed: true },
+  ]}
+/>
+
+## Rules of the integration
+
+| Rule | How it works |
+|---|---|
+| **No inbound connection** | The runner connects out to GitHub, the way a browser does. Where GitHub can reach the cluster, a webhook can start the same flow instead. |
+| **The runner is only a messenger** | It runs no build and no simulation. It submits the job and waits. |
+| **Code flows in** | The workflow clones the pull-request commit with a short-lived GitHub App token. No personal access tokens. |
+| **Data stays in** | Logs, recordings and evidence stay on-prem. GitHub receives the status, a summary and links into your network. |
+| **Merge gate** | The check is required by branch protection. A red check blocks the merge. |
+| **Forks** | Runs from forks get no secrets and no bench. |
+| **Code that must stay in-house** | Use GitHub Enterprise Server inside your network. The flow is the same. |

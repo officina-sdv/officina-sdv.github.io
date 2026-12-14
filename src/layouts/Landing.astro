@@ -1,0 +1,255 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// Layout for the landing page, outside the Starlight docs: brand tokens, header and footer.
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '../styles/fallback-fonts.css';
+// The two fonts of the first screen are fetched early, so the stand-ins show as briefly as possible.
+import barlow600 from '@fontsource/barlow/files/barlow-latin-600-normal.woff2?url';
+import inter400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
+import mark from '../assets/officina-icon.svg?raw';
+import { repo, nav, discussions } from '../site.mjs';
+import ThemeToggle from '../components/ThemeToggle.astro';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const markInline = mark.replace(/<!--.*?-->/gs, '').replace(/<title>.*?<\/title>/, '');
+const site = 'https://officina-sdv.github.io';
+const canonical = new URL(Astro.url.pathname, site).href;
+const image = `${site}/og-image.png`;
+// Structured data for search engines: the project, its website and the software itself.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', '@id': `${site}/#org`, name: 'Officina SDV', url: `${site}/`, logo: `${site}/apple-touch-icon.png`, sameAs: ['https://github.com/officina-sdv'] },
+    { '@type': 'WebSite', '@id': `${site}/#website`, url: `${site}/`, name: 'Officina SDV', publisher: { '@id': `${site}/#org` } },
+    {
+      '@type': 'SoftwareApplication', name: 'Officina SDV', url: `${site}/`, description,
+      applicationCategory: 'DeveloperApplication', operatingSystem: 'Linux, Kubernetes',
+      license: 'https://www.apache.org/licenses/LICENSE-2.0', isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@id': `${site}/#org` },
+    },
+  ],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={barlow600} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={inter400} as="font" type="font/woff2" crossorigin />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#1e2227" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Officina SDV" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Officina SDV: from pull request to proven release, on your own premises." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <noscript><style>@media (max-width: 760px) { header.top .top-row { height: auto; flex-wrap: wrap; padding-block: 10px; } header.top nav { display: flex; flex-wrap: wrap; gap: 4px 16px; } header.top .menu-btn { display: none; } }</style></noscript>
+    <script is:inline>
+      // Dark unless the visitor chose light, here or in the docs (same key).
+      let t = null;
+      try { t = localStorage.getItem('starlight-theme'); } catch {}
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="/" aria-label="Officina SDV home">
+          <span class="brand-mark" set:html={markInline} />
+          <span class="brand-word">Officina <b>SDV</b></span>
+        </a>
+        <div class="top-right">
+          {/* The button comes before the links in the page, so that Tab goes from it into the open menu. */}
+          <button class="menu-btn" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Open the menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="l1" d="M4 7h16" /><path class="l2" d="M4 12h16" /><path class="l3" d="M4 17h16" /></svg>
+          </button>
+          <nav aria-label="Main" id="main-nav">
+            {nav.map((l) => <a href={l.href}>{l.label}</a>)}
+            <a href={repo} class="nav-gh">GitHub</a>
+          </nav>
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+    <script>
+      // The phone menu: the same links, in a panel under the header.
+      const btn = document.querySelector<HTMLButtonElement>('.menu-btn');
+      const header = document.querySelector<HTMLElement>('header.top');
+      const set = (open: boolean) => {
+        header?.classList.toggle('open', open);
+        btn?.setAttribute('aria-expanded', String(open));
+        btn?.setAttribute('aria-label', open ? 'Close the menu' : 'Open the menu');
+      };
+      btn?.addEventListener('click', () => set(!header?.classList.contains('open')));
+      document.querySelectorAll('#main-nav a').forEach((a) => a.addEventListener('click', () => set(false)));
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !header?.classList.contains('open')) return;
+        set(false);
+        btn?.focus();
+      });
+    </script>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="foot">
+      <div class="wrap foot-grid">
+        <div class="foot-about">
+          <a class="brand" href="/" aria-label="Officina SDV home">
+            <span class="brand-mark" set:html={markInline} />
+            <span class="brand-word">Officina <b>SDV</b></span>
+          </a>
+          <p>The open-source, on-premises software factory for the Software-Defined Vehicle. Apache-2.0.</p>
+        </div>
+        <div>
+          <h2>Product</h2>
+          <a href="/how-it-works/">How it Works</a>
+          <a href="/examples/">Examples</a>
+          <a href="/docs/">Documentation</a>
+          <a href="/#status">Project status</a>
+        </div>
+        <div>
+          <h2>Community</h2>
+          <a href={repo}>GitHub</a>
+          <a href={discussions}>Discussions</a>
+          <a href={`${repo}/issues`}>Issues</a>
+          <a href={`${repo}/security/policy`}>Report a vulnerability</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  /* Dark is the default; light only when the visitor chooses it. */
+  :root {
+    --bg: #1e2227;
+    --bg-soft: #23282e;
+    --surface: #282d34;
+    --fg: #dde1e5;
+    --muted: #a2aab2;
+    --line: #383e46;
+    --accent: #e07a7f;
+    --accent-soft: #33292c;
+    --btn: #c4505a;
+    --on-btn: #ffffff;
+    --on-accent: #1e2227;
+    --term-bg: #181b1f;
+    --term-fg: #d3d8dc;
+    --term-dim: #8a929a;
+    --term-ok: #7cc99a;
+    --term-done: #eef0f2;
+    --ok: #4cb782;
+    --bad: #e6767d;
+    --warn: #d9a441;
+    --font-display: 'Barlow', 'Barlow Fallback', 'Inter', system-ui, sans-serif;
+    --font-body: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    color-scheme: dark;
+  }
+  :root[data-theme='light'] {
+    --bg: #ffffff;
+    --bg-soft: #f6f7f8;
+    --surface: #ffffff;
+    --fg: #1f2328;
+    --muted: #59626b;
+    --line: #d8dce0;
+    --accent: #c8102e;
+    --accent-soft: #fbe3e6;
+    --on-accent: #ffffff;
+    --btn: #c8102e;
+    --term-bg: #16191d;
+    --ok: #177a41;
+    --bad: #b4323e;
+    --warn: #8f5e0f;
+    color-scheme: light;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    overflow-x: clip;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+  code { font-family: var(--font-mono); font-size: 0.9em; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left)); }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--on-accent); padding: 8px 12px; border-radius: 6px; z-index: 20; }
+  .skip:focus { left: 8px; }
+
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fg); }
+  .brand-mark svg { width: 34px; height: 34px; display: block; }
+  .brand-mark svg g { stroke: var(--accent); }
+  .brand-word { font-family: var(--font-display); font-weight: 500; font-size: 23px; letter-spacing: -0.01em; }
+  .brand-word b { font-weight: 600; color: var(--accent); }
+
+  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .top-row { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .top nav { display: flex; align-items: center; gap: 24px; font-size: 15px; }
+  .top nav a { text-decoration: none; color: var(--muted); }
+  .top nav a:hover { color: var(--fg); }
+  .top nav .nav-gh { color: var(--fg); font-weight: 600; }
+  .top-right { display: flex; align-items: center; gap: 24px; }
+  .top-right .menu-btn { order: 1; }
+  .brand { white-space: nowrap; }
+  .menu-btn { -webkit-tap-highlight-color: transparent; display: none; width: 44px; height: 44px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+  .menu-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: transform 0.2s, opacity 0.2s; transform-origin: center; }
+  .menu-btn path { transition: transform 0.2s, opacity 0.2s; transform-origin: 12px 12px; }
+  .top.open .menu-btn .l1 { transform: translateY(5px) rotate(45deg); }
+  .top.open .menu-btn .l2 { opacity: 0; }
+  .top.open .menu-btn .l3 { transform: translateY(-5px) rotate(-45deg); }
+  @media (max-width: 760px) {
+    .brand-word { font-size: 20px; }
+    .brand-mark svg { width: 30px; height: 30px; }
+    .top-right { gap: 10px; }
+    .menu-btn { display: inline-grid; place-items: center; }
+    .top nav { display: none; }
+    .top.open nav { display: grid; gap: 0; position: absolute; left: 0; right: 0; top: 64px; padding: 8px max(16px, env(safe-area-inset-left)) 16px; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.6); }
+    .top.open nav a { padding: 14px 4px; font-size: 17px; color: var(--fg); border-bottom: 1px solid var(--line); }
+    .top.open nav a:last-child { border-bottom: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .menu-btn svg, .menu-btn path { transition: none; } }
+
+  .foot { border-top: 1px solid var(--line); background: var(--bg-soft); padding: 56px 0 32px; font-size: 15px; }
+  .foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; }
+  .foot-grid h2 { font-family: var(--font-body); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .foot-grid a:not(.brand) { display: block; text-decoration: none; color: var(--fg); padding: 3px 0; }
+  .foot-grid a:not(.brand):hover { color: var(--accent); }
+  .foot-about p { color: var(--muted); margin-top: 12px; max-width: 36ch; }
+  @media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot-about { grid-column: 1 / -1; } .foot-grid a:not(.brand) { padding: 10px 0; } }
+</style>

@@ -1,0 +1,67 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// The docs top bar: Starlight's own parts, plus the site's top-level navigation. On a phone the
+// navigation is in the menu: Starlight's own menu on pages with a sidebar (src/components/Sidebar.astro),
+// and the menu below on pages without one, which works without JavaScript.
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import { nav, repo } from '../site.mjs';
+
+const here = Astro.url.pathname;
+const current = (href: string) => href.startsWith('/') && !href.includes('#') && here.startsWith(href);
+const { hasSidebar } = Astro.locals.starlightRoute;
+---
+
+<div class="header">
+  <div class="title-wrapper sl-flex">
+    <SiteTitle />
+  </div>
+  <nav class="top-nav sl-hidden md:sl-flex" aria-label="Main">
+    {nav.map((l) => <a href={l.href} aria-current={current(l.href) ? 'page' : undefined}>{l.label}</a>)}
+  </nav>
+  <div class="sl-flex print:hidden">
+    <Search />
+  </div>
+  <div class="sl-hidden md:sl-flex print:hidden right-group">
+    <div class="sl-flex social-icons">
+      <SocialIcons />
+    </div>
+    <ThemeSelect />
+  </div>
+  {!hasSidebar && (
+    <details class="site-menu md:sl-hidden print:hidden">
+      <summary aria-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </summary>
+      <div class="panel">
+        <nav aria-label="Main">
+          {nav.map((l) => <a href={l.href} aria-current={current(l.href) ? 'page' : undefined}>{l.label}</a>)}
+          <a href={repo}>GitHub</a>
+        </nav>
+        <ThemeSelect />
+      </div>
+    </details>
+  )}
+</div>
+
+<style>
+  .header { display: flex; gap: var(--sl-nav-gap); justify-content: space-between; align-items: center; height: 100%; }
+  .title-wrapper { overflow: clip; padding: 0.25rem; margin: -0.25rem; min-width: 0; }
+  .top-nav { gap: 1.5rem; align-items: center; margin-inline-end: auto; margin-inline-start: 1.5rem; }
+  .top-nav a { color: var(--sl-color-gray-2); text-decoration: none; font-weight: 600; font-size: var(--sl-text-sm); padding-block: 0.25rem; border-bottom: 2px solid transparent; }
+  .top-nav a:hover { color: var(--sl-color-white); }
+  .top-nav a[aria-current='page'] { color: var(--sl-color-text-accent); border-bottom-color: var(--sl-color-text-accent); }
+  .right-group, .social-icons { gap: 1rem; align-items: center; }
+  .social-icons::after { content: ''; height: 2rem; border-inline-end: 1px solid var(--sl-color-gray-5); }
+  .site-menu summary { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.5rem; border: 1px solid var(--sl-color-gray-4); color: var(--sl-color-white); cursor: pointer; list-style: none; }
+  .site-menu summary::-webkit-details-marker { display: none; }
+  .site-menu summary svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .site-menu summary:focus-visible { outline: 2px solid var(--sl-color-white); outline-offset: 2px; }
+  .site-menu .panel { position: fixed; inset-inline: 0; top: var(--sl-nav-height); display: grid; gap: 0.75rem; padding: 0.5rem var(--sl-nav-pad-x) 1rem; background: var(--sl-color-black); border-bottom: 1px solid var(--sl-color-gray-5); box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.6); }
+  .site-menu nav { display: grid; }
+  .site-menu nav a { padding: 0.85rem 0.25rem; color: var(--sl-color-white); text-decoration: none; font-size: var(--sl-text-base); border-bottom: 1px solid var(--sl-color-gray-5); }
+  .site-menu nav a[aria-current='page'] { color: var(--sl-color-text-accent); }
+</style>

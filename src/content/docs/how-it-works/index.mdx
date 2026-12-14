@@ -1,0 +1,40 @@
+---
+title: How it Works
+tableOfContents: false
+prev: false
+description: How Officina SDV takes a pull request through build, simulation and hardware in the loop on your own premises, and returns a check with its proof.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Platform from '../../../components/Platform.astro';
+
+**GitHub holds the code, the review and the merge decision. Everything heavy runs on your premises**: builds, virtual ECUs, simulation, hardware-in-the-loop benches and the evidence store. Point at a block, or tap it, to see what it does. Select it again to open its page.
+
+<Platform />
+
+This is the architecture Officina SDV is built towards, step by step. The first piece, the lab platform, is being validated on a test lab before its first release.
+
+## Design principles
+
+- **Built for S-CORE and X-Verse.** Bazel builds with remote cache and execution, S-CORE virtual ECUs, integration tests, traceability gates and X-Verse scenarios in the loop.
+- **OEM and Tier-1, together.** Tenant isolation, signed supplier deliveries and evidence exchange between separate installations, with supplier IP protected.
+- **Security by design.** Per-user identity end to end, role checks on every job, no static keys, signed images and releases with SBOM and provenance.
+- **GitHub as the front door.** Code, review and merge stay on GitHub; the heavy work reports back as pull-request checks. No inbound port needed.
+- **On your premises, open APIs.** Next to your HiL lab, air-gapped if needed. Kubernetes, S3, OIDC and OCI only; no mandatory commercial component.
+- **Adopt it step by step.** Take components one at a time and add private mods without forking the core.
+
+## In this section
+
+| Page | What it shows |
+|---|---|
+| [Architecture](/how-it-works/architecture/) | The complete block diagram, the platform layers, the reference cockpit and the deployment profiles |
+| [GitHub integration](/how-it-works/github/) | The message sequence from pull request to check, and why no inbound port is needed |
+| [Core and security](/how-it-works/core/) | How every request is authorised before any work starts |
+| [Workflows and the test ladder](/how-it-works/workflows/) | The test rungs from unit tests to the bench, and how jobs are admitted |
+| [Build and integration](/how-it-works/build/) | The pipeline from a commit to a signed release |
+| [Simulation](/how-it-works/simulation/) | How virtual and physical ECUs are plugged into a simulated scenario |
+| [Hardware in the loop](/how-it-works/hardware-in-the-loop/) | The bench, its wiring and the life of a lease |
+| [Evidence](/how-it-works/evidence/) | The record every run leaves in write-once storage |
+| [Reference stack](/how-it-works/reference-stack/) | The open-source layers the platform runs on |

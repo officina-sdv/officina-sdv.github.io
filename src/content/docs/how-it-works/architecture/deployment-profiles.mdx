@@ -1,0 +1,59 @@
+---
+title: Deployment profiles
+description: One Officina SDV code base for four deployment profiles - a laptop, a small lab, a data centre and a fleet of sites - selected by configuration, not code.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../../components/diagrams/Diagram.astro';
+
+Every script and test reads a target profile. Adding a site means adding a profile, not changing code. Capacity grows by adding nodes to a pool, benches to a site, or sites to a fleet.
+
+## Four profiles
+
+<Diagram
+  title="Four deployment profiles, from a laptop to a fleet of sites"
+  height={200}
+  runs={[[0, 1, 2]]}
+  nodes={[
+    { id: 'l', x: 10, y: 40, w: 160, h: 70, label: 'Laptop', sub: 'one machine, a board' },
+    { id: 's', x: 190, y: 40, w: 160, h: 70, label: 'Small lab', sub: 'three servers, a bench PC', kind: 'ofc' },
+    { id: 'd', x: 370, y: 40, w: 160, h: 70, label: 'Data centre', sub: 'node pools, tenant quotas' },
+    { id: 'f', x: 550, y: 40, w: 160, h: 70, label: 'Fleet', sub: 'many sites, one evidence store' },
+  ]}
+  edges={[
+    { from: 'l', to: 's' },
+    { from: 's', to: 'd' },
+    { from: 'd', to: 'f' },
+    { d: 'M10,165 H705', label: 'same code base, a different profile', lx: 360, ly: 161, tone: 'muted' },
+  ]}
+/>
+
+| Profile | What it is |
+|---|---|
+| **Laptop** | A single machine with a small Kubernetes cluster and a board on the desk. Proves function, not availability |
+| **Small lab** | Three servers with a replicated, write-once object store and a bench PC as the hardware-in-the-loop worker |
+| **Data centre** | Dedicated node pools for build, remote execution, virtual ECUs and simulation, with quotas per tenant |
+| **Fleet** | A central site for evidence and images, bench sites as peers, supplier sites with their own installation, air-gapped sites through signed bundles |
+
+## A fleet of sites
+
+<Diagram
+  title="Fleet topology: a central site for evidence and images, bench sites as peers, supplier sites with their own installation, and air-gapped sites fed by signed bundles"
+  height={260}
+  runs={[[[0, 1], 2, 3]]}
+  nodes={[
+    { id: 'c', x: 250, y: 100, w: 220, h: 60, label: 'Central site', sub: 'evidence and images', kind: 'ofc' },
+    { id: 'b1', x: 10, y: 30, w: 170, h: 50, label: 'Bench site', sub: 'a peer' },
+    { id: 'b2', x: 10, y: 180, w: 170, h: 50, label: 'Bench site', sub: 'a peer' },
+    { id: 'sp', x: 540, y: 30, w: 170, h: 50, label: 'Supplier site', sub: 'its own installation', kind: 'ext' },
+    { id: 'ag', x: 540, y: 180, w: 170, h: 50, label: 'Air-gapped site', sub: 'no network link', kind: 'ext' },
+  ]}
+  edges={[
+    { d: 'M180,55 H215 V115 H250', both: true },
+    { d: 'M180,205 H215 V145 H250', both: true },
+    { d: 'M470,115 H505 V55 H540', both: true, label: 'evidence exchange', lx: 505, ly: 90 },
+    { d: 'M470,145 H505 V205 H540', dashed: true, label: 'signed bundles', lx: 505, ly: 178 },
+  ]}
+/>

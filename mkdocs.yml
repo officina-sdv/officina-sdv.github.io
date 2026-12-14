@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# The documentation at /docs/: MkDocs with the Read the Docs theme, built from the product's
+# docs/ folder at the commit pinned in docs-site/product-docs.env (scripts/build-docs.sh).
+site_name: Officina SDV
+site_description: Install, operate and use Officina SDV, the open-source, on-premises software factory for the Software-Defined Vehicle.
+site_url: https://officina-sdv.github.io/docs/
+site_author: The Officina SDV Authors
+copyright: Officina SDV is open source under Apache-2.0.
+repo_url: https://github.com/officina-sdv/officina-sdv
+repo_name: GitHub
+edit_uri: blob/development/docs/
+
+docs_dir: .product/docs
+exclude_docs: |
+  images/brand/
+
+theme:
+  name: readthedocs
+  custom_dir: docs-site/theme
+  locale: en
+  # No syntax colouring: the theme would load it from a third-party server at every page view.
+  highlightjs: false
+  navigation_depth: 3
+  collapse_navigation: false
+  sticky_navigation: true
+  prev_next_buttons_location: bottom
+
+extra_css:
+  - css/officina.css
+
+extra:
+  version: development · not yet released
+
+hooks:
+  - docs-site/hooks.py
+
+markdown_extensions:
+  - toc:
+      permalink: true
+  - admonition
+  - tables
+  - fenced_code
+
+validation:
+  omitted_files: warn
+  absolute_links: info
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: README.md
+  - Administrators:
+      - Deployment guide: deployment_guide.md
+      - officina-bootloader commands: user/officina-bootloader.md
+      - Configuration reference: reference/configuration.md
+      - Platform roles: reference/roles.md
+      - Node pools: reference/node-pools.md
+      - Network: reference/network.md
+      - Installed components: reference/components.md
+      - Ceph readiness observer: ceph-readiness-observer.md
+      - Emergency access and recovery: guides/break-glass-and-recovery.md
+      - Recover a lost unseal key: guides/unseal-key-recovery.md
+      - Reset a lab: guides/lab-reset.md
+      - Release notes v0.1.0: release-notes/v0.1.0.md
+  - Lab users:
+      - Using the lab: user/using-the-lab.md
+      - Your first workflow: user/example-first-workflow.md
+  - Auditors:
+      - Bill of materials: bom/README.md
+      - Licence approvals: bom/licence-approvals.md
+  - Contributors:
+      - Contributing: contributing.md
+      - Test labs on one workstation: guides/test-lab.md
+      - Branching strategy: branching_strategy.md
+      - Code of conduct: code-of-conduct.md
+  - Officina SDV website: https://officina-sdv.github.io/

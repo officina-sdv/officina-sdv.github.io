@@ -1,0 +1,14 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// The examples album, first page.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Album from '../../components/examples/Album.astro';
+---
+
+<StarlightPage frontmatter={{ title: 'Examples', description: 'Worked examples of Officina SDV on real vehicle functions, each written as a technical report with its evidence.', template: 'splash' }}>
+  <p class="lead">Each example takes one real vehicle function and shows how it is built, tested and judged, with files you can open and checks you can run again. Each one is a technical report: what was done, what it showed, what it does not show, and the references behind every statement.</p>
+  <Album page={1} />
+</StarlightPage>
+
+<style>.lead { color: var(--sl-color-gray-2); max-width: 46rem; }</style>

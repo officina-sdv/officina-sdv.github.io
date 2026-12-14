@@ -1,0 +1,15 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// Replaces Starlight's theme provider: the site is dark unless the visitor chose light.
+---
+
+{/* Inlined so the page never flashes the other theme. */}
+<script is:inline>
+  window.StarlightThemeProvider = (() => {
+    let stored = null;
+    try { stored = localStorage.getItem('starlight-theme'); } catch {}
+    document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
+    return { updatePickers() {} };
+  })();
+</script>

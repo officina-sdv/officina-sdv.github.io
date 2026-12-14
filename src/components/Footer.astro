@@ -1,0 +1,28 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// Starlight's footer, then the site links every docs page ends with.
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { repo, discussions } from '../site.mjs';
+
+const links = [
+  { label: 'Home', href: '/' },
+  { label: 'GitHub', href: repo },
+  { label: 'Discussions', href: discussions },
+  { label: 'Report a vulnerability', href: `${repo}/security/policy` },
+];
+---
+
+<Default />
+<nav class="site-links" aria-label="Site">
+  {links.map((l) => <a href={l.href}>{l.label}</a>)}
+  <span>Open source under Apache-2.0</span>
+</nav>
+
+<style>
+  .site-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--sl-color-gray-6); font-size: var(--sl-text-sm); }
+  .site-links a { color: var(--sl-color-gray-2); text-decoration: none; }
+  .site-links a:hover { color: var(--sl-color-text-accent); }
+  .site-links span { margin-inline-start: auto; color: var(--sl-color-gray-3); }
+  @media (max-width: 50rem) { .site-links a { padding-block: 0.6rem; } .site-links span { align-self: center; } }
+</style>

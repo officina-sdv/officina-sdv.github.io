@@ -1,0 +1,261 @@
+---
+title: Cruise control on QNX 8.0, checked by replay
+template: splash
+prev: false
+next: false
+description: Technical report. A cruise-control component built from one source commit for Linux and QNX 8.0 is checked by replaying recorded drives into both builds, in QEMU and on a Raspberry Pi 5, with stated tolerances and published evidence.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+{/* Every statement on this page is taken from the published repository [1] or from a reference below.
+    Do not add a figure without its source. */}
+
+import { Image } from 'astro:assets';
+import DemoVideo from '../../../../components/DemoVideo.astro';
+import Diagram from '../../../../components/diagrams/Diagram.astro';
+import ExampleNav from '../../../../components/examples/ExampleNav.astro';
+import pass from '../../../../assets/examples/cruise-control-qnx/report-pass.png';
+import fail from '../../../../assets/examples/cruise-control-qnx/report-fail.png';
+
+{/* The YouTube id of the demonstration video, once it is published. */}
+export const videoId = '';
+
+<ExampleNav />
+
+<div class="paper-meta">
+  <span>Technical report</span>
+  <span>The Officina SDV Authors</span>
+  <span>December 2026</span>
+  <span>Artefacts: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay">officina-sdv/qnx-cruise-control-replay</a>, commit <code>e278890</code></span>
+</div>
+
+<div class="paper-abstract">
+
+***Abstract*—When a vehicle function is ported to another operating system, whether it still behaves as before is usually judged late and by hand. This report applies back-to-back testing [[2]](#ref-2) to one function: a cruise-control component built on Eclipse S-CORE [[3]](#ref-3) and compiled from one source commit for Linux and for QNX 8.0 [[4]](#ref-4). Drives in the CARLA simulator [[6]](#ref-6) were recorded once on Linux and replayed into both builds, with the QNX build running in QEMU [[7]](#ref-7) and on a Raspberry Pi 5 [[12]](#ref-12). A comparator with stated tolerances returns *pass*, *fail* or *invalid*. On the engagement drive the QNX build matched the Linux reference within 100 ms and 0.5 km/h. When the speed signal was lost, it asked to leave cruise control 1,139 ms after the last speed value, against 1,118 to 1,131 ms for Linux. A deliberately broken build failed, and incomplete data was reported as invalid. The check also runs as a workflow that marks each commit green or red. All recordings, captures, tolerances and verdicts are published [[1]](#ref-1). The results are open loop and come from one function, a few drives and a few runs; they are not a timing or a safety proof.**
+
+***Index Terms*—back-to-back testing, replay testing, QNX, Eclipse S-CORE, software-defined vehicle, verification evidence.**
+
+</div>
+
+<nav class="paper-toc" aria-label="Contents">
+  <a href="#i-introduction">I. Introduction</a><a href="#ii-background-and-related-work">II. Background</a><a href="#iii-method">III. Method</a><a href="#iv-experimental-setup">IV. Setup</a><a href="#v-results">V. Results</a><a href="#vi-threats-to-validity">VI. Threats to validity</a><a href="#vii-reproducibility">VII. Reproducibility</a><a href="#viii-conclusion">VIII. Conclusion</a><a href="#references">References</a>
+</nav>
+
+<DemoVideo
+  youtubeId={videoId}
+  title="Cruise control on QNX 8.0, checked by replay"
+  caption="The recorded drive, the QNX 8.0 guest, the Raspberry Pi 5, the verdicts and the green and red checks."
+/>
+
+## I. Introduction
+
+Vehicle software moves between platforms: from a Linux prototype to a real-time operating system, from one supplier's stack to another, from one hardware generation to the next. Each move raises one question: **does the function still behave as it did?** The answer often comes late, on a test bench or in a vehicle, and takes the form of a judgement that another party cannot check.
+
+This report answers the question for one function, with evidence that can be checked again. Its contributions are:
+
+1. a replay-and-compare procedure with three verdicts, in which missing data never yields a pass;
+2. tolerances set no tighter than the measured variation of the reference build against itself;
+3. an application to one S-CORE function on QNX 8.0, in an emulator and on a development board, with a deliberate defect as a negative control;
+4. a workflow that turns the verdict into a green or red check on a commit;
+5. the publication of every recording, capture, tolerance and verdict, with checksums [[1]](#ref-1).
+
+## II. Background and related work
+
+**A. Back-to-back testing.** In back-to-back testing, two or more versions of a program are run on the same inputs and their outputs are compared [[2]](#ref-2). Here the two versions are the same source code built for two operating systems. The Linux build is the reference; the QNX build is the candidate.
+
+**B. The function and its platform.** The component is a cruise control built on Eclipse S-CORE [[3]](#ref-3). It comes from the X-Verse simulation project, whose source repository is not public; the exact revisions used are recorded in every capture [[1]](#ref-1). The candidate runs on QNX 8.0, built with the QNX Software Development Platform (SDP) 8.0 [[4]](#ref-4), which is available free of charge for non-commercial use [[5]](#ref-5).
+
+**C. Tools.** The drives were made in CARLA 0.9.15 [[6]](#ref-6). The component communicates over SOME/IP [[10]](#ref-10); a bridge built with vsomeip 3.6.1 [[9]](#ref-9) and zenoh-c 1.7.2 [[8]](#ref-8) connects it to the replay adapter over Zenoh. The QNX build uses Bazel [[11]](#ref-11); the QNX guest runs in QEMU [[7]](#ref-7).
+
+## III. Method
+
+**A. Recording.** A drive in the simulator is run once on Linux. The inputs that the component receives are recorded. Recordings, output captures and comparison results are three documented file formats with a validator [[1]](#ref-1).
+
+**B. Replay.** The recording is published into a freshly started component, and its outputs are captured. The replay is **open loop**: the component's outputs do not act on the recorded vehicle.
+
+**C. Comparison.** For each output signal, every value of the candidate must have a counterpart in the reference within a time shift and a tolerance. The comparator returns *pass*, *fail* or *invalid*. A recording or capture with missing data gives *invalid*, never *pass* [[1]](#ref-1).
+
+<Diagram
+  title="From one recorded drive to a verdict: the drive is recorded once, replayed into the Linux build and the QNX 8.0 build, and the comparator says pass, fail or invalid"
+  caption="Fig. 1. From one recorded drive to a verdict [1]. Each cycle shows one outcome: pass, fail with the broken build, invalid with a sample missing."
+  width={820}
+  height={290}
+  runs={[[0, [1, 2], [3, 4], [5, 6], 7], [0, [1, 2], [3, 4], [5, 6], 8], [0, [1, 2], [3, 4], [5, 6], 9]]}
+  nodes={[
+    { id: 'drive', x: 10, y: 118, w: 120, h: 60, label: 'Drive', sub: 'simulator, Linux', kind: 'terminal', desc: 'One drive in the CARLA simulator, on Linux. It is recorded once.', href: '#iii-method' },
+    { id: 'rec', x: 155, y: 115, w: 120, h: 66, label: 'Input recording', sub: 'what the ECU received', kind: 'store', desc: 'The inputs the component received during the drive, in a documented file format with a checksum.', href: '#iii-method' },
+    { id: 'lin', x: 305, y: 40, w: 130, h: 56, label: 'Linux build', sub: 'the reference', desc: 'The component built for Linux from the same source commit. Its outputs are the reference.', href: '#iv-experimental-setup' },
+    { id: 'qnx', x: 305, y: 200, w: 130, h: 56, label: 'QNX 8.0 build', sub: 'QEMU or Raspberry Pi 5', kind: 'ofc', desc: 'The same source built with the QNX SDP 8.0 toolchain, run in QEMU or on a Raspberry Pi 5.', href: '#iv-experimental-setup' },
+    { id: 'ref', x: 465, y: 37, w: 120, h: 62, label: 'Reference', sub: 'outputs', kind: 'store', desc: 'The outputs of the Linux build for the replayed drive.', href: '#iii-method' },
+    { id: 'cand', x: 465, y: 197, w: 120, h: 62, label: 'Candidate', sub: 'outputs', kind: 'store', desc: 'The outputs of the QNX build for the same replayed drive.', href: '#iii-method' },
+    { id: 'cmp', x: 612, y: 108, w: 116, h: 80, label: 'Comparator', kind: 'decision', desc: 'Every candidate value must have a reference value within a time shift and a tolerance. Missing data never gives a pass.', href: '#iii-method' },
+    { id: 'pass', x: 750, y: 30, w: 65, h: 40, label: 'pass', kind: 'good', desc: 'The QNX build gave the outputs of the Linux build within 100 ms and 0.5 km/h.', href: '#v-results' },
+    { id: 'fail', x: 750, y: 128, w: 65, h: 40, label: 'fail', kind: 'bad', desc: 'The deliberately broken build never asked to leave cruise control.', href: '#v-results' },
+    { id: 'inv', x: 750, y: 226, w: 65, h: 40, label: 'invalid', kind: 'warn', desc: 'A recording or a capture with one sample removed: invalid, never a pass.', href: '#v-results' },
+  ]}
+  edges={[
+    { from: 'drive', to: 'rec' },
+    { from: 'rec', to: 'lin', label: 'replay', lx: 290, ly: 98 },
+    { from: 'rec', to: 'qnx', label: 'replay', lx: 290, ly: 206 },
+    { from: 'lin', to: 'ref' },
+    { from: 'qnx', to: 'cand' },
+    { from: 'ref', to: 'cmp' },
+    { from: 'cand', to: 'cmp' },
+    { d: 'M728,148 H739 V50 H750', note: 'Within 100 ms, 0.5 km/h' },
+    { from: 'cmp', to: 'fail', note: 'Broken build: no cancel' },
+    { d: 'M728,148 H739 V246 H750', note: 'One sample missing' },
+  ]}
+/>
+
+**D. Tolerances.** Two replays of one recording into the **same** Linux build do not give identical outputs, because the component writes every 50 ms and the position of that cycle against the inputs changes from one start to the next. The tolerances were therefore set no tighter than the reference differs from itself. Three Linux-against-Linux replays needed an acceleration tolerance of 0.138, 0.032 and 0.138 [[13]](#ref-13). The first QNX results were judged with 0.25. After ten replays had been measured, one of which needed 0.279, the tolerance was widened to 0.35 [[13]](#ref-13). That replay came from the deliberately broken build, whose defect does not touch the engagement.
+
+*TABLE I. Tolerances in use [[13]](#ref-13)*
+
+| Drive | Time shift | Target speed | Acceleration request | Cancel | Replay lateness |
+|---|---|---|---|---|---|
+| Engagement | 100 ms | 0.5 km/h | 0.35 | equal within 100 ms | 2 ms |
+| Speed loss | 100 ms | 0.5 km/h | 0.35 | equal within 100 ms, samples required | 2 ms |
+
+## IV. Experimental setup
+
+**A. Builds.** Both builds come from component commit `5ef65de`. Each build applies a patch that changes build files only. The Linux references were built with an earlier version of that patch, so the results of 2026-12-11 report `same_source: false` [[14]](#ref-14).
+
+**B. QNX target.** The component is compiled with the QNX toolchain (`qcc` of SDP 8.0) through Bazel, configuration `score-qnx-x86_64`. A boot image made with `mkifs` holds the component, its gateway and the SOME/IP daemon, and runs in QEMU on x86_64. SOME/IP discovery needs multicast, which QEMU's default network does not carry, so the guest gets a TAP device [[1]](#ref-1).
+
+**C. Board.** The same replays were also sent to the component running on QNX 8.0 on a Raspberry Pi 5 [[12]](#ref-12), reached over Wi-Fi. All times are taken on the laptop, so no timing is measured on the board itself [[15]](#ref-15).
+
+**D. Drives.** The drives are an engagement drive; a speed-loss drive, in which the vehicle speed signal is declared absent from 9.759 s to 12.776 s; and copies of a recording and a capture with one sample removed. Drives made live in the simulator were checked as well [[16]](#ref-16).
+
+**E. Workflow.** A push, or a manual start, runs four stages: the recorded evidence, the drive, QNX 8.0 in QEMU on a lab machine, and one report. On request, the Raspberry Pi 5 is added as a further target. The commit receives a green or red check [[1]](#ref-1).
+
+<Diagram
+  title="From a push to a check: a push starts four stages, recorded evidence and the drive on GitHub machines, QNX 8.0 in QEMU on a lab machine and the Raspberry Pi 5 when asked, then one report; the commit gets a green or a red check"
+  caption="Fig. 2. From a push to a check [1]. First cycle: the good build on both targets, green. Second cycle: the deliberately broken build, red."
+  width={820}
+  height={290}
+  runs={[[0, 1, [2, 3], [4, 5], 6], [0, 1, 2, 4, 7]]}
+  groups={[
+    { x: 10, y: 20, w: 800, h: 112, label: 'Machines of GitHub' },
+    { x: 280, y: 168, w: 400, h: 112, label: 'Lab machine', tone: 'accent' },
+  ]}
+  nodes={[
+    { id: 'push', x: 25, y: 55, w: 110, h: 52, label: 'Push to main', sub: 'or started by hand', kind: 'terminal', desc: 'A push to main starts the workflow; it can also be started by hand.', href: '#iv-experimental-setup' },
+    { id: 's1', x: 155, y: 55, w: 120, h: 52, label: 'Recorded evidence', sub: 'stage 1', desc: 'The committed recordings and captures are compared again.', href: '#iv-experimental-setup' },
+    { id: 's2', x: 295, y: 55, w: 120, h: 52, label: 'The drive', sub: 'stage 2', desc: 'The drive: committed recordings, or drives made live in the simulator during the run.', href: '#iv-experimental-setup' },
+    { id: 's4', x: 560, y: 55, w: 120, h: 52, label: 'Report', sub: 'stage 4 · one page', desc: 'One report for the whole run: the verdict first, in words, then what ran where.', href: '#v-results' },
+    { id: 'green', x: 700, y: 38, w: 100, h: 36, label: 'Green check', kind: 'good', desc: 'Run 49103044396 on main: QEMU pass and pass, Raspberry Pi 5 pass and pass.', href: '#v-results' },
+    { id: 'red', x: 700, y: 88, w: 100, h: 36, label: 'Red check', kind: 'bad', desc: 'Run 49019781116: the deliberately broken build, pass and fail.', href: '#v-results' },
+    { id: 's3', x: 300, y: 205, w: 170, h: 56, label: 'QNX 8.0 in QEMU', sub: 'stage 3', kind: 'ofc', desc: 'On a lab machine with a QNX licence, the component runs in a QNX 8.0 guest in QEMU and the drive is replayed into it.', href: '#iv-experimental-setup' },
+    { id: 'pi', x: 490, y: 205, w: 170, h: 56, label: 'Raspberry Pi 5', sub: 'QNX 8.0, when asked', kind: 'ext', desc: 'When asked, the same replays also go into the component on QNX 8.0 on a Raspberry Pi 5.', href: '#iv-experimental-setup' },
+  ]}
+  edges={[
+    { from: 'push', to: 's1' },
+    { from: 's1', to: 's2' },
+    { d: 'M355,107 V145 H385 V205' },
+    { d: 'M355,107 V145 H575 V205', dashed: true },
+    { d: 'M430,205 V157 H600 V107' },
+    { d: 'M640,205 V107', dashed: true },
+    { d: 'M680,81 H690 V56 H700', note: 'pass on both targets' },
+    { d: 'M680,81 H690 V106 H700', note: 'pass and fail' },
+  ]}
+/>
+
+## V. Results
+
+*TABLE II. Verdicts and their evidence*
+
+| Case | Target | Verdict | Evidence |
+|---|---|---|---|
+| Engagement, two replays | QNX 8.0, QEMU | **pass**, within 100 ms and 0.5 km/h of Linux | [[14]](#ref-14) |
+| Speed loss | QNX 8.0, QEMU | **pass**: cancel requested 1,139 ms after the last speed value (Linux: 1,118 to 1,131 ms) | [[14]](#ref-14) |
+| Speed loss, deliberately broken build | QNX 8.0, QEMU | **fail**: no cancel request | [[14]](#ref-14) |
+| One sample removed from a recording or a capture | QNX 8.0, QEMU | **invalid** | [[14]](#ref-14) |
+| Both judged recordings, one replay each, by hand | QNX 8.0, Raspberry Pi 5 | **pass**, **pass** | [[15]](#ref-15) |
+| Two drives made live, replayed within the hour | QNX 8.0, QEMU | **pass**, **pass** | [[16]](#ref-16) |
+| Workflow, good build | QNX 8.0, QEMU | **green**: pass, pass | [[18]](#ref-18) |
+| Workflow, deliberately broken build | QNX 8.0, QEMU | **red**: pass, fail | [[19]](#ref-19) |
+| Workflow started by a push | QNX 8.0, QEMU | **green**, checks on the commit | [[20]](#ref-20) |
+| Workflow with a drive made live during the run | QNX 8.0, QEMU | **green**: pass, pass | [[21]](#ref-21) |
+| Workflow on `main`, both targets | QEMU and Raspberry Pi 5 | **green**: four results pass | [[22]](#ref-22) |
+
+**A. Equivalence and fault reaction.** On the engagement drive, the QNX build gave the outputs of the Linux build within the tolerances of Table I. On the speed-loss drive it asked to leave cruise control, as the Linux build did, within the same range of delays.
+
+**B. Negative control.** A patch makes the component ignore the lost speed signal [[1]](#ref-1). Built for QNX and replayed with the speed-loss drive, it **failed**: it never asked to leave cruise control. The check therefore can fail, and fails when it should.
+
+**C. A timing difference within the tolerances.** On Linux, the component publishes a value every 50.2 to 50.3 ms. On QNX 8.0 in QEMU, it publishes every 51.0 ms, in every capture. Over 9 seconds, the QNX run gives three or four fewer values. Both are within the tolerances. The cause was **not** measured [[14]](#ref-14).
+
+<div class="shots">
+  <figure>
+    <a href={pass.src} title="Open full size">
+      <Image class="shot" src={pass} alt="The report of a run that passed: Run: PASS. Every expected target ran and both results are pass; QNX 8.0 in QEMU with the revision and checksums of what ran." />
+    </a>
+    <figcaption>Fig. 3. Report of the good build: <b>pass</b> [[18]](#ref-18).</figcaption>
+  </figure>
+  <figure>
+    <a href={fail.src} title="Open full size">
+      <Image class="shot" src={fail} alt="The report of a run that failed: Run: FAIL. The result of the speed-loss drive is fail; the table says why: 3 cancel requests in the reference and none from the candidate." />
+    </a>
+    <figcaption>Fig. 4. Report of the broken build: <b>fail</b>, and why [[19]](#ref-19).</figcaption>
+  </figure>
+</div>
+
+## VI. Threats to validity
+
+- **Open loop.** The recorded drive does not react to the component. The results show that the function gives the same answers to the same inputs, not that a vehicle drives the same.
+- **A race in open-loop fault replays.** In run [[23]](#ref-23), with a correct build and a drive made live, the QEMU replay asked for no cancel, while the Raspberry Pi 5 asked at 1,120.2 ms and the Linux reference at 1,123.5 ms. The recording shows the vehicle leaving cruise control at 1,136.0 ms. The QEMU replay's rounds fell at 1,103.7 ms and then at about 1,155 ms: one too early, the next too late. The run was red on a correct build [[17]](#ref-17).
+- **Few runs, one machine.** One function, a few drives and a few runs. The tolerances were widened after one observation (Section III-D). A correct run may still fail by a small margin.
+- **Not vehicle hardware.** The targets were an emulator and one development board.
+- **Checksums, not signatures.** The evidence files show that files agree, not who made them.
+- **Source not traceable upstream.** The component's repository is not public, so its commits cannot be opened by a reader.
+- **Bridge build.** The published captures went through the bridge with its original prebuilt libraries, which are not published; the public `bridge/Dockerfile` builds it from public ones [[1]](#ref-1).
+- **Not a safety argument** for the component or for QNX.
+
+## VII. Reproducibility
+
+The recorded evidence can be compared again in about one minute, with Python 3.10 and `make`, and no QNX:
+
+```sh
+git clone https://github.com/officina-sdv/qnx-cruise-control-replay.git
+cd qnx-cruise-control-replay
+make verify     # compares the recorded QNX runs with the Linux reference again
+make pages      # writes the result pages; open them in a browser
+```
+
+Running the QNX side takes about 45 minutes the first time. It needs an x86_64 Linux machine with KVM, Docker, and the reader's own QNX licence and SDP 8.0 download [[5]](#ref-5); neither is in the repository. The steps are in the repository's getting-started guide [[1]](#ref-1).
+
+## VIII. Conclusion
+
+One recorded drive, replayed into two builds of the same source and compared with stated tolerances, gave a verdict about a port to QNX 8.0 that anyone can check again. A deliberately broken build failed, and incomplete data was refused. The method also showed what it cannot do: in open loop, a correct build can lose a race against the recorded reaction of the vehicle.
+
+This example is a standalone repository. It runs on GitHub Actions with one lab machine, not on Officina SDV. It shows, for one function, what Officina SDV is built to do for every change: a recorded scenario, virtual and hardware targets, a verdict with stated limits, evidence that can be checked again, and a check on the commit. See [How it Works](/how-it-works/).
+
+## References
+
+<ol class="refs">
+  <li id="ref-1">The Officina SDV Authors, “qnx-cruise-control-replay: Cruise control on QNX 8.0, checked by replay,” GitHub repository, commit e278890, Dec. 2026. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay">https://github.com/officina-sdv/qnx-cruise-control-replay</a></li>
+  <li id="ref-2">M. A. Vouk, “Back-to-back testing,” <i>Information and Software Technology</i>, vol. 32, no. 1, pp. 34–45, Jan. 1990, doi: <a href="https://doi.org/10.1016/0950-5849(90)90044-R">10.1016/0950-5849(90)90044-R</a>.</li>
+  <li id="ref-3">Eclipse Foundation, “Eclipse S-CORE.” Accessed: Dec. 13, 2026. [Online]. Available: <a href="https://eclipse.dev/score/">https://eclipse.dev/score/</a></li>
+  <li id="ref-4">BlackBerry QNX, “QNX Software Development Platform 8.0 documentation.” Accessed: Dec. 13, 2026. [Online]. Available: <a href="https://www.qnx.com/developers/docs/8.0/">https://www.qnx.com/developers/docs/8.0/</a></li>
+  <li id="ref-5">BlackBerry QNX, “Free access to QNX SDP 8.0 for non-commercial use.” Accessed: Dec. 13, 2026. [Online]. Available: <a href="https://www.qnx.com/products/everywhere/">https://www.qnx.com/products/everywhere/</a></li>
+  <li id="ref-6">A. Dosovitskiy, G. Ros, F. Codevilla, A. Lopez, and V. Koltun, “CARLA: An open urban driving simulator,” in <i>Proc. 1st Annu. Conf. Robot Learning (CoRL)</i>, PMLR, vol. 78, 2017, pp. 1–16. [Online]. Available: <a href="https://proceedings.mlr.press/v78/dosovitskiy17a.html">https://proceedings.mlr.press/v78/dosovitskiy17a.html</a></li>
+  <li id="ref-7">QEMU Project, “QEMU.” Accessed: Dec. 13, 2026. [Online]. Available: <a href="https://www.qemu.org/">https://www.qemu.org/</a></li>
+  <li id="ref-8">Eclipse Zenoh, “zenoh-c,” version 1.7.2. [Online]. Available: <a href="https://github.com/eclipse-zenoh/zenoh-c">https://github.com/eclipse-zenoh/zenoh-c</a></li>
+  <li id="ref-9">COVESA, “vsomeip,” version 3.6.1. [Online]. Available: <a href="https://github.com/COVESA/vsomeip">https://github.com/COVESA/vsomeip</a></li>
+  <li id="ref-10">AUTOSAR, “SOME/IP Protocol Specification,” AUTOSAR FO R24-11. [Online]. Available: <a href="https://www.autosar.org/fileadmin/standards/R24-11/FO/AUTOSAR_FO_PRS_SOMEIPProtocol.pdf">https://www.autosar.org/fileadmin/standards/R24-11/FO/AUTOSAR_FO_PRS_SOMEIPProtocol.pdf</a></li>
+  <li id="ref-11">The Bazel Authors, “Bazel.” Accessed: Dec. 13, 2026. [Online]. Available: <a href="https://bazel.build/">https://bazel.build/</a></li>
+  <li id="ref-12">Raspberry Pi Ltd, “Raspberry Pi 5.” Accessed: Dec. 13, 2026. [Online]. Available: <a href="https://www.raspberrypi.com/products/raspberry-pi-5/">https://www.raspberrypi.com/products/raspberry-pi-5/</a></li>
+  <li id="ref-13">The Officina SDV Authors, “criteria: the limits a replay is judged with,” in [1], <code>criteria/README.md</code>. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/criteria/README.md">https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/criteria/README.md</a></li>
+  <li id="ref-14">The Officina SDV Authors, “Results on QNX 8.0 in QEMU,” in [1], <code>results/qnx-qemu/README.md</code>. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/results/qnx-qemu/README.md">https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/results/qnx-qemu/README.md</a></li>
+  <li id="ref-15">The Officina SDV Authors, “Results on the Raspberry Pi 5,” in [1], <code>results/board-20261213/README.md</code>. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/results/board-20261213/README.md">https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/results/board-20261213/README.md</a></li>
+  <li id="ref-16">The Officina SDV Authors, “Drives made live, 2026-12-12,” in [1], <code>results/live-20261212/README.md</code>. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/results/live-20261212/README.md">https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/results/live-20261212/README.md</a></li>
+  <li id="ref-17">The Officina SDV Authors, “Runs of the workflow,” in [1], <code>results/workflow-20261212/README.md</code>. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/results/workflow-20261212/README.md">https://github.com/officina-sdv/qnx-cruise-control-replay/blob/main/results/workflow-20261212/README.md</a></li>
+  <li id="ref-18">GitHub Actions, run 49018586565: good build, green, Dec. 12, 2026. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49018586565">https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49018586565</a></li>
+  <li id="ref-19">GitHub Actions, run 49019781116: deliberately broken build, red, Dec. 12, 2026. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49019781116">https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49019781116</a></li>
+  <li id="ref-20">GitHub Actions, run 49021084094: started by a push, green, Dec. 12, 2026. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49021084094">https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49021084094</a></li>
+  <li id="ref-21">GitHub Actions, run 49029101267: drive made live during the run, green, Dec. 12, 2026. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49029101267">https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49029101267</a></li>
+  <li id="ref-22">GitHub Actions, run 49103044396: <code>main</code>, QEMU and Raspberry Pi 5, green, Dec. 13, 2026. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49103044396">https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49103044396</a></li>
+  <li id="ref-23">GitHub Actions, run 49052150152: drive made live, QEMU and Raspberry Pi 5, red on a correct build, Dec. 13, 2026. [Online]. Available: <a href="https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49052150152">https://github.com/officina-sdv/qnx-cruise-control-replay/actions/runs/49052150152</a></li>
+</ol>
+
+<ExampleNav />

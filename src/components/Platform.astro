@@ -1,0 +1,342 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// The target architecture as an animated flow: one pull request travels from GitHub through the core,
+// the workflow engine and the mods, leaves its proof in the ledger and returns as a check.
+// Each box shows a short description on hover or focus and links to its page. The animation plays only while
+// visible, pauses while the pointer or the keyboard is on the diagram or after "Pause animation", and does
+// not start for reduced motion.
+// The steps are also an ordered list for screen readers and search engines.
+// The label shown inside the diagram, next to the box that acts, at each step.
+const notes = [
+  'Pull request opened',
+  'Job picked up, outbound only',
+  'Role checked ✓',
+  'Workflow started',
+  'Built and unit-tested',
+  'Scenario run in simulation',
+  'Scenario run on a real ECU',
+  'Results stored, write-once',
+  'Check is green ✓',
+];
+const steps = [
+  { title: 'Pull request', text: 'A developer opens a pull request. GitHub sets the check to pending.' },
+  { title: 'Picked up', text: 'officina-relay, inside your network, asks GitHub for work over outbound HTTPS. No inbound port is opened.' },
+  { title: 'Authorised', text: 'officina-switchboard checks the caller\'s role, then starts the workflow.' },
+  { title: 'Orchestrated', text: 'Argo Workflows, the one engine for every job, schedules the work.' },
+  { title: 'Built', text: 'The commit is built into a signed image and its unit tests run.' },
+  { title: 'Simulated', text: 'The scenario runs in simulation, with virtual ECUs in the loop.' },
+  { title: 'On real hardware', text: 'The same scenario runs with a real ECU on a bench.' },
+  { title: 'Proof kept', text: 'Every result goes to write-once storage: requirement, test, result and artefacts.' },
+  { title: 'Check', text: 'GitHub receives the status, a summary and links. A green check allows the merge; a red one blocks it.' },
+];
+
+// Boxes of the diagram (x, y, width, height), in a 1000 × 560 drawing. Each takes its description
+// from the glossary, so that a block says the same thing in every diagram.
+import { lookup } from './diagrams/glossary';
+const nodes = [
+  { id: 'gh', x: 20, y: 220, w: 150, h: 90, title: 'GitHub', sub: 'pull request', href: '/how-it-works/github/' },
+  { id: 'relay', x: 232, y: 230, w: 136, h: 70, title: 'officina-relay', sub: 'picks up the job', href: '/how-it-works/github/' },
+  { id: 'switch', x: 382, y: 230, w: 178, h: 70, title: 'officina-switchboard', sub: 'checks the role', href: '/how-it-works/core/' },
+  { id: 'argo', x: 574, y: 230, w: 146, h: 70, title: 'Argo Workflows', sub: 'runs every job', href: '/how-it-works/workflows/' },
+  { id: 'forge', x: 750, y: 110, w: 224, h: 70, title: 'officina-forge', sub: 'build and unit tests', href: '/how-it-works/build/' },
+  { id: 'sim', x: 750, y: 230, w: 224, h: 70, title: 'Simulation', sub: 'scenario, virtual ECUs in the loop', href: '/how-it-works/simulation/' },
+  { id: 'bench', x: 750, y: 350, w: 224, h: 70, title: 'officina-bench', sub: 'a real ECU on the bench', href: '/how-it-works/hardware-in-the-loop/' },
+  { id: 'ledger', x: 574, y: 430, w: 146, h: 70, title: 'officina-ledger', sub: 'write-once proof', href: '/how-it-works/evidence/' },
+].map((n) => ({ ...n, desc: lookup(n.title)!.desc }));
+
+// Connectors, drawn faint; the active one lights up while the pulse travels along it.
+const paths: Record<string, string> = {
+  p1: 'M170,265 H232',
+  p2: 'M368,265 H382',
+  p3: 'M560,265 H574',
+  pf: 'M720,265 H735 V145 H750',
+  ps: 'M720,265 H750',
+  pb: 'M720,265 H735 V385 H750',
+  rf: 'M750,145 H735 V465 H720',
+  rs: 'M750,265 H735 V465 H720',
+  rb: 'M750,385 H735 V465 H720',
+  back: 'M574,465 H95 V310',
+};
+---
+
+<figure class="flow not-content" data-flow data-notes={JSON.stringify(notes)} aria-labelledby="flow-caption">
+  <div class="stage">
+    <svg viewBox="0 0 1000 560" role="group" aria-labelledby="flow-title">
+      <title id="flow-title">One pull request through Officina SDV, from GitHub to a check</title>
+      <rect class="zone" x="212" y="60" width="780" height="470" rx="16" />
+      <text class="zone-label" x="232" y="90">YOUR PREMISES</text>
+      <text class="zone-label gh-label" x="20" y="205">GITHUB</text>
+
+      {Object.entries(paths).map(([id, d]) => <path id={`flow-${id}`} class="wire" d={d} />)}
+      <text class="wire-label" x="330" y="520" text-anchor="middle">status, summary and links only</text>
+
+      {nodes.map((n) => (
+        <a href={n.href} class="node" data-node={n.id} data-tip-title={n.title} data-tip-desc={n.desc} aria-label={`${n.title}: ${n.desc}`}>
+          <rect x={n.x} y={n.y} width={n.w} height={n.h} rx="10" />
+          <text class="n-title" x={n.x + n.w / 2} y={n.y + n.h / 2 - 4} text-anchor="middle">{n.title}</text>
+          <text class="n-sub" x={n.x + n.w / 2} y={n.y + n.h / 2 + 16} text-anchor="middle">{n.sub}</text>
+          <g class="done-badge" transform={`translate(${n.x + n.w - 2} ${n.y + 2})`} aria-hidden="true">
+            <circle r="9" /><path d="M-4,0 l3,3 l5,-6" />
+          </g>
+        </a>
+      ))}
+
+      <g class="check" data-check="idle" transform="translate(95 340)">
+        <circle r="16" />
+        <path class="tick" d="M-7,0 l5,5 l9,-10" />
+        <circle class="dotpend" r="5" />
+      </g>
+      <text class="check-label" x="95" y="378" text-anchor="middle">pull-request check</text>
+
+      <g class="note" data-note aria-hidden="true">
+        <rect rx="13" height="26" />
+        <path class="note-tail" />
+        <text y="17.5" />
+      </g>
+    </svg>
+  </div>
+
+
+  <ol class="sr-only">
+    {steps.map((s) => <li><b>{s.title}.</b> {s.text}</li>)}
+  </ol>
+
+  <figcaption id="flow-caption">The target architecture, built step by step: one pull request through Officina SDV. The heavy work stays on your premises; GitHub receives only the check, a summary and links.</figcaption>
+</figure>
+
+<script>
+  import { ease, pauseButton } from './diagrams/animate';
+  import { tips } from './diagrams/tips';
+  import { swipeHint, follower } from './diagrams/swipe';
+  type Step = { travel: string[]; on: string[]; check: 'idle' | 'pending' | 'green' };
+  const plan: Step[] = [
+    { travel: [], on: ['gh'], check: 'pending' },
+    { travel: ['p1'], on: ['relay'], check: 'pending' },
+    { travel: ['p2'], on: ['switch'], check: 'pending' },
+    { travel: ['p3'], on: ['argo'], check: 'pending' },
+    { travel: ['pf'], on: ['forge'], check: 'pending' },
+    { travel: ['ps'], on: ['sim'], check: 'pending' },
+    { travel: ['pb'], on: ['bench'], check: 'pending' },
+    { travel: ['rf', 'rs', 'rb'], on: ['ledger'], check: 'pending' },
+    { travel: ['back'], on: ['gh'], check: 'green' },
+  ];
+  const TRAVEL = 900;
+  const DWELL = 2200;
+  const HOLD = 3200;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  document.querySelectorAll<HTMLElement>('[data-flow]').forEach((root) => {
+    const svg = root.querySelector('svg')!;
+    const wire = (id: string) => root.querySelector<SVGPathElement>(`#flow-${id}`)!;
+    const nodeEl = (id: string) => root.querySelector<SVGGElement>(`[data-node="${id}"]`)!;
+    const check = root.querySelector<SVGGElement>('[data-check]')!;
+    const stage = root.querySelector<HTMLElement>('.stage')!;
+    const note = root.querySelector<SVGGElement>('[data-note]')!;
+    const noteRect = note.querySelector('rect')!;
+    const noteText = note.querySelector('text')!;
+    const noteTail = note.querySelector('path')!;
+    const notes: string[] = JSON.parse(root.dataset.notes ?? '[]');
+    // Where the label of each box goes: above it, except GitHub (below its check).
+    const notePlace = (id: string) => {
+      const r = nodeEl(id).querySelector('rect')!;
+      const x = +r.getAttribute('x')! + +r.getAttribute('width')! / 2;
+      if (id === 'gh') return { x, y: 392, below: true };
+      return { x, y: +r.getAttribute('y')! - 34, below: false };
+    };
+    const showNote = (k: number) => {
+      const id = plan[k].on[0];
+      const { x, y, below } = notePlace(id);
+      noteText.textContent = notes[k] ?? '';
+      const w = noteText.getComputedTextLength() + 26;
+      noteRect.setAttribute('width', String(w));
+      noteRect.setAttribute('x', String(-w / 2));
+      noteText.setAttribute('x', '0');
+      noteTail.setAttribute('d', below ? 'M-6,0 L0,-7 L6,0 Z' : 'M-6,26 L0,33 L6,26 Z');
+      note.setAttribute('transform', `translate(${Math.max(20 + w / 2, Math.min(x, 980 - w / 2))} ${y})`);
+      note.classList.toggle('ok', plan[k].check === 'green');
+      note.classList.remove('in');
+      void note.getBoundingClientRect();
+      note.classList.add('in');
+    };
+    const hideNote = () => note.classList.remove('in');
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const follow = follower(stage);
+    const pulses: SVGCircleElement[] = [];
+    const pulse = (k: number) => {
+      while (pulses.length <= k) {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('r', '7');
+        c.setAttribute('class', 'pulse');
+        svg.append(c);
+        pulses.push(c);
+      }
+      return pulses[k];
+    };
+    const hidePulses = () => pulses.forEach((p) => p.classList.remove('live'));
+
+    let index = 0;
+    let phase: 'travel' | 'dwell' | 'hold' = 'dwell';
+    let elapsed = 0;
+    let playing = false;
+    let visible = false;
+    let last = 0;
+
+    // The state after step k: visited boxes and wires, the current one, the check, the text.
+    const show = (k: number) => {
+      root.querySelectorAll('[data-node]').forEach((n) => n.classList.remove('on', 'done'));
+      root.querySelectorAll('.wire').forEach((w) => w.classList.remove('hot', 'done'));
+      for (let j = 0; j <= k; j++) {
+        plan[j].on.forEach((id) => nodeEl(id).classList.add(j === k ? 'on' : 'done'));
+        plan[j].travel.forEach((id) => wire(id).classList.add(j === k ? 'hot' : 'done'));
+      }
+      check.dataset.check = plan[k].check;
+      showNote(k);
+      if (!reduced) follow(nodeEl(plan[k].on[0]));
+    };
+
+    const place = (t: number) => {
+      const e = ease(t);
+      plan[index].travel.forEach((id, k) => {
+        const w = wire(id);
+        const pt = w.getPointAtLength(w.getTotalLength() * e);
+        const p = pulse(k);
+        p.setAttribute('cx', String(pt.x));
+        p.setAttribute('cy', String(pt.y));
+        p.classList.add('live');
+      });
+    };
+
+    const begin = (k: number) => {
+      index = k;
+      elapsed = 0;
+      hidePulses();
+      if (plan[k].travel.length) {
+        phase = 'travel';
+        if (k > 0) show(k - 1);
+        hideNote();
+        plan[k].travel.forEach((id) => wire(id).classList.add('hot'));
+      } else {
+        phase = 'dwell';
+        show(k);
+      }
+    };
+
+    const tick = (now: number) => {
+      if (!playing || !visible) { last = 0; return; }
+      const dt = last ? Math.min(now - last, 100) : 0;
+      last = now;
+      elapsed += dt;
+      if (phase === 'travel') {
+        place(Math.min(elapsed / TRAVEL, 1));
+        if (elapsed >= TRAVEL) {
+          hidePulses();
+          phase = 'dwell';
+          elapsed = 0;
+          show(index);
+        }
+      } else if (phase === 'dwell' && elapsed >= DWELL) {
+        if (index < plan.length - 1) begin(index + 1);
+        else { phase = 'hold'; elapsed = 0; }
+      } else if (phase === 'hold' && elapsed >= HOLD) {
+        begin(0);
+      }
+      requestAnimationFrame(tick);
+    };
+
+    let hover = false;
+    let focus = false;
+    let paused = false;
+    const setPlaying = (p: boolean) => {
+      const was = playing;
+      playing = p;
+      if (p && !was) { last = 0; requestAnimationFrame(tick); }
+    };
+    const sync = () => { if (!reduced) setPlaying(!hover && !focus && !paused); };
+
+    // Descriptions on hover, focus or a first tap (shared with every diagram); pause under the mouse only.
+    tips(root);
+    swipeHint(root, stage);
+    root.querySelectorAll('a.node').forEach((a) => {
+      a.addEventListener('focus', () => { focus = a.matches(':focus-visible'); sync(); });
+      a.addEventListener('blur', () => { focus = false; sync(); });
+    });
+    stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; sync(); } });
+    stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = false; sync(); } });
+
+    new IntersectionObserver((entries) => {
+      const was = visible;
+      visible = entries.some((e) => e.isIntersecting);
+      if (visible && !was && playing) { last = 0; requestAnimationFrame(tick); }
+    }, { threshold: 0.3 }).observe(root);
+
+    if (!reduced) pauseButton(root, (p) => { paused = p; sync(); });
+
+    begin(0);
+    if (reduced) {
+      index = plan.length - 1;
+      show(index);
+      setPlaying(false);
+    } else {
+      setPlaying(true);
+    }
+  });
+</script>
+
+<style>
+  .flow { margin: 1.5rem 0; }
+  .stage { overflow-x: auto; border: 1px solid var(--sl-color-gray-5); border-radius: 0.9rem; background: var(--sl-color-gray-6); }
+  svg { display: block; width: 100%; min-width: 860px; height: auto; font-family: var(--sl-font); }
+
+  .zone { fill: color-mix(in srgb, var(--dg-flow) 4%, var(--sl-color-black)); stroke: color-mix(in srgb, var(--dg-flow) 28%, var(--sl-color-gray-5)); stroke-width: 1.5; }
+  .zone-label { font-size: 14px; font-weight: 700; letter-spacing: 0.1em; fill: var(--dg-flow); }
+  .gh-label { fill: var(--sl-color-gray-3); }
+
+  .wire { fill: none; stroke: var(--sl-color-gray-5); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.3s; }
+  .wire.done { stroke: color-mix(in srgb, var(--dg-flow) 35%, var(--sl-color-gray-5)); }
+  .wire.hot { stroke: var(--dg-flow); }
+  .wire-label { font-size: 12px; fill: var(--sl-color-gray-3); }
+
+  .node rect { fill: var(--sl-color-gray-6); stroke: var(--sl-color-gray-5); stroke-width: 1.5; transition: fill 0.3s, stroke 0.3s; }
+  .n-title { font-size: 15px; font-weight: 600; fill: var(--sl-color-white); }
+  .n-sub { font-size: 13px; fill: var(--sl-color-gray-3); }
+  .node.done rect { stroke: color-mix(in srgb, var(--dg-flow) 40%, var(--sl-color-gray-5)); }
+  .node.on rect { fill: color-mix(in srgb, var(--dg-flow) 16%, var(--sl-color-gray-6)); stroke: var(--dg-flow); stroke-width: 2; }
+  .node.on .n-sub { fill: var(--sl-color-gray-2); }
+
+  :global(.flow .pulse) { fill: var(--dg-flow); opacity: 0; }
+  :global(.flow .pulse.live) { opacity: 1; }
+
+  .check circle:first-child { fill: var(--sl-color-gray-6); stroke: var(--sl-color-gray-4); stroke-width: 2; transition: fill 0.3s, stroke 0.3s; }
+  .check .tick { fill: none; stroke: var(--sl-color-black); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .check .dotpend { fill: var(--dg-warn); opacity: 0; }
+  .check[data-check='pending'] circle:first-child { stroke: var(--dg-warn); }
+  .check[data-check='pending'] .dotpend { opacity: 1; animation: blink 1.2s ease-in-out infinite; }
+  .check[data-check='green'] circle:first-child { fill: var(--dg-ok); stroke: var(--dg-ok); }
+  .check[data-check='green'] .tick { opacity: 1; }
+  .check-label { font-size: 12px; fill: var(--sl-color-gray-3); }
+  @keyframes blink { 50% { opacity: 0.25; } }
+
+  .flow { position: relative; }
+  .stage { position: relative; }
+  a.node { cursor: pointer; outline: none; }
+  a.node:hover rect, a.node:focus-visible rect { stroke: var(--dg-flow); stroke-width: 2; }
+  a.node:focus-visible rect { stroke-dasharray: 4 3; }
+  .note { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  .note.in { opacity: 1; }
+  .note rect, .note-tail { fill: var(--dg-flow); }
+  .note.ok rect, .note.ok .note-tail { fill: var(--dg-ok); }
+  .note text { font-size: 13.5px; font-weight: 600; fill: var(--sl-color-black); text-anchor: middle; }
+  .done-badge { opacity: 0; transition: opacity 0.3s; }
+  .done-badge circle { fill: var(--dg-ok); }
+  .done-badge path { fill: none; stroke: var(--sl-color-black); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  /* A visited box keeps its flow-tinted outline; green is left to the pull-request check. */
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  figcaption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); margin-top: 0.75rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wire, .node rect, .check circle:first-child { transition: none; }
+    .check[data-check='pending'] .dotpend { animation: none; }
+  }
+</style>

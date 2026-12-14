@@ -1,0 +1,41 @@
+<!-- SPDX-FileCopyrightText: 2026 The Officina SDV Authors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 574" width="860" height="574" role="img" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title>How the Officina SDV website is built and published</title>
+<rect width="860" height="574" fill="#1e2227"/>
+<text x="40" y="34" font-size="13" font-weight="600" fill="#a2aab2" letter-spacing="0.6">SOURCES</text>
+<rect x="40" y="48" width="360" height="92" rx="8" fill="#282d34" stroke="#383e46" stroke-width="1.5"/>
+<text x="58" y="76" font-size="15" font-weight="600" fill="#dde1e5">This repository</text>
+<text x="58" y="98" font-size="13" fill="#a2aab2">Astro pages in src/pages/</text>
+<text x="58" y="117" font-size="13" fill="#a2aab2">Starlight content in src/content/docs/</text>
+<rect x="460" y="48" width="360" height="92" rx="8" fill="#282d34" stroke="#383e46" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="478" y="76" font-size="15" font-weight="600" fill="#dde1e5">Product repository (external)</text>
+<text x="478" y="98" font-size="13" fill="#a2aab2">officina-sdv/officina-sdv, folder docs/, at the</text>
+<text x="478" y="117" font-size="13" fill="#a2aab2">commit pinned in docs-site/product-docs.env</text>
+<rect x="20" y="172" width="820" height="382" rx="10" fill="none" stroke="#383e46" stroke-width="1.5"/>
+<rect x="36" y="162" width="352" height="20" fill="#1e2227"/>
+<text x="44" y="177" font-size="13" font-weight="600" fill="#a2aab2" letter-spacing="0.6">BUILD WORKFLOW: .github/workflows/deploy.yml</text>
+<rect x="40" y="204" width="360" height="74" rx="8" fill="#282d34" stroke="#383e46" stroke-width="1.5"/>
+<text x="58" y="232" font-size="15" font-weight="600" fill="#dde1e5">astro build</text>
+<text x="58" y="254" font-size="13" fill="#a2aab2">Home, How it Works and Examples</text>
+<rect x="460" y="204" width="360" height="74" rx="8" fill="#282d34" stroke="#383e46" stroke-width="1.5"/>
+<text x="478" y="232" font-size="15" font-weight="600" fill="#dde1e5">scripts/build-docs.sh</text>
+<text x="478" y="254" font-size="13" fill="#a2aab2">fetches docs/, then runs mkdocs build --strict</text>
+<rect x="130" y="318" width="600" height="74" rx="8" fill="#282d34" stroke="#383e46" stroke-width="1.5"/>
+<text x="148" y="346" font-size="15" font-weight="600" fill="#dde1e5">dist/</text>
+<text x="148" y="368" font-size="13" fill="#a2aab2">The whole site; the documentation is merged in as dist/docs/</text>
+<rect x="40" y="432" width="360" height="92" rx="8" fill="#282d34" stroke="#4cb782" stroke-width="1.5"/>
+<text x="58" y="460" font-size="15" font-weight="600" fill="#dde1e5">Every pull request</text>
+<text x="58" y="482" font-size="13" fill="#a2aab2">The site is built as a check.</text>
+<text x="58" y="501" font-size="13" fill="#a2aab2">Nothing is published.</text>
+<rect x="460" y="432" width="360" height="92" rx="8" fill="#282d34" stroke="#4cb782" stroke-width="1.5"/>
+<text x="478" y="460" font-size="15" font-weight="600" fill="#dde1e5">Push to main only</text>
+<text x="478" y="482" font-size="13" fill="#a2aab2">Deploy to GitHub Pages:</text>
+<text x="478" y="501" font-size="13" fill="#a2aab2">https://officina-sdv.github.io</text>
+<path d="M220 140V197" stroke="#7aa7e6" stroke-width="2" fill="none"/><path d="M214 195L220 204L226 195Z" fill="#7aa7e6"/>
+<path d="M220 278V311" stroke="#7aa7e6" stroke-width="2" fill="none"/><path d="M214 309L220 318L226 309Z" fill="#7aa7e6"/>
+<path d="M220 392V425" stroke="#7aa7e6" stroke-width="2" fill="none"/><path d="M214 423L220 432L226 423Z" fill="#7aa7e6"/>
+<path d="M640 140V197" stroke="#7aa7e6" stroke-width="2" fill="none"/><path d="M634 195L640 204L646 195Z" fill="#7aa7e6"/>
+<path d="M640 278V311" stroke="#7aa7e6" stroke-width="2" fill="none"/><path d="M634 309L640 318L646 309Z" fill="#7aa7e6"/>
+<path d="M640 392V425" stroke="#7aa7e6" stroke-width="2" fill="none"/><path d="M634 423L640 432L646 423Z" fill="#7aa7e6"/>
+</svg>

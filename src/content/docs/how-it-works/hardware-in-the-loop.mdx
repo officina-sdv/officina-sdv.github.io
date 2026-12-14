@@ -1,0 +1,66 @@
+---
+title: Hardware in the loop
+description: How Officina SDV leases hardware-in-the-loop benches to pull requests, with flashing, time sync, CAN and SOME/IP bus gateways and fault injection.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../components/diagrams/Diagram.astro';
+
+**officina-bench** manages hardware-in-the-loop benches: inventory, leasing, flashing, time sync, bus gateways and fault injection.
+
+## The bench
+
+<Diagram
+  title="Bench topology: officina-bench in the cluster drives a bench PC, which flashes the ECU board, connects its buses and injects faults"
+  height={260}
+  runs={[[0, 1, 2, 3, [4, 5]]]}
+  groups={[
+    { x: 10, y: 30, w: 190, h: 190, label: 'Cluster' },
+    { x: 240, y: 30, w: 470, h: 210, label: 'Bench', tone: 'accent' },
+  ]}
+  nodes={[
+    { id: 'ob', x: 25, y: 95, w: 160, h: 56, label: 'officina-bench', sub: 'inventory, leases', kind: 'ofc' },
+    { id: 'pc', x: 265, y: 95, w: 150, h: 56, label: 'Bench PC', sub: 'HiL worker' },
+    { id: 'ecu', x: 565, y: 95, w: 130, h: 56, label: 'ECU board', sub: 'device under test', kind: 'ext' },
+    { id: 'ts', x: 420, y: 180, w: 120, h: 40, label: 'Time sync' },
+  ]}
+  edges={[
+    { d: 'M185,123 H265', label: 'jobs', lx: 225, ly: 116 },
+    { d: 'M415,104 H565', label: 'flashing', lx: 490, ly: 100 },
+    { d: 'M415,123 H565', label: 'CAN · SOME/IP', lx: 490, ly: 120, both: true },
+    { d: 'M415,142 H565', label: 'fault injection', lx: 490, ly: 140 },
+    { d: 'M420,200 H340 V151', tone: 'muted' },
+    { d: 'M540,200 H630 V151', tone: 'muted' },
+  ]}
+/>
+
+## The life of a lease
+
+Benches are reservable: a pull-request job leases one, runs its scenario with the real ECU in the loop and gives it back.
+
+<Diagram
+  title="Lease life cycle: available, leased, flashed, scenario runs, released, then available again"
+  height={170}
+  runs={[[0, 1, 2, 3, 4]]}
+  nodes={[
+    { id: 'a', x: 10, y: 50, w: 120, h: 50, label: 'Available', kind: 'terminal' },
+    { id: 'l', x: 155, y: 50, w: 125, h: 50, label: 'Leased', sub: 'by one job' },
+    { id: 'f', x: 305, y: 50, w: 125, h: 50, label: 'Flashed', sub: 'build under test' },
+    { id: 's', x: 455, y: 50, w: 125, h: 50, label: 'Scenario runs', sub: 'ECU in the loop', kind: 'ofc' },
+    { id: 'r', x: 605, y: 50, w: 105, h: 50, label: 'Released' },
+  ]}
+  edges={[
+    { from: 'a', to: 'l' },
+    { from: 'l', to: 'f' },
+    { from: 'f', to: 's' },
+    { from: 's', to: 'r' },
+    { d: 'M657,100 V140 H70 V100', label: 'back to the pool', lx: 360, ly: 136, tone: 'muted' },
+  ]}
+/>
+
+| Rule | Why |
+|---|---|
+| Runs from forks get no bench | Untrusted code never reaches the hardware. |
+| The bench rung has its own check | A passing virtual result never counts as a hardware result. |

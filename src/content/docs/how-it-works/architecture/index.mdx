@@ -1,0 +1,60 @@
+---
+title: Architecture
+tableOfContents: false
+description: The Officina SDV 1.0 architecture - the factory and the reference car it is tested on, the platform layers, the reference cockpit and the deployment profiles.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../../components/diagrams/Diagram.astro';
+import LayerStack from '../../../../components/LayerStack.astro';
+
+This section describes **Officina SDV 1.0**, the complete platform. It is built step by step; the lab platform comes first. See the [project status](/#status) for what works today.
+
+## The complete platform
+
+Select a block to open its page. A block marked **docs** is installed by the lab platform today and opens its user documentation.
+
+<LayerStack />
+
+## Two things, kept apart
+
+<Diagram
+  title="The factory, Officina SDV, builds and tests the reference car, officina-showroom; you can swap the car for your own software"
+  height={250}
+  runs={[[1, 0, ['q', 'sc', 'a', 'x']]]}
+  groups={[
+    { x: 10, y: 20, w: 250, h: 210, label: 'The factory', tone: 'accent' },
+    { x: 330, y: 20, w: 380, h: 210, label: 'The reference car' },
+  ]}
+  nodes={[
+    { id: 'f', x: 30, y: 60, w: 210, h: 56, label: 'Officina SDV', sub: 'build, test, verdict, evidence', kind: 'ofc' },
+    { id: 'k', x: 30, y: 150, w: 210, h: 50, label: 'On-premises Kubernetes', sub: 'next to your lab' },
+    { id: 's', x: 350, y: 60, w: 340, h: 56, label: 'officina-showroom', sub: 'a sample cockpit, tested end to end', kind: 'ofc' },
+    { id: 'q', x: 350, y: 150, w: 78, h: 50, label: 'QNX', sub: 'safety' },
+    { id: 'sc', x: 436, y: 150, w: 78, h: 50, label: 'S-CORE', sub: 'middleware' },
+    { id: 'a', x: 522, y: 150, w: 78, h: 50, label: 'AOSP', sub: 'the cluster' },
+    { id: 'x', x: 608, y: 150, w: 82, h: 50, label: 'X-Verse', sub: 'the world' },
+  ]}
+  edges={[
+    { from: 'f', to: 's', label: 'builds and tests' },
+    { from: 'k', to: 'f', tone: 'muted' },
+  ]}
+/>
+
+| | The factory: **Officina SDV** | The reference car: **officina-showroom** |
+|---|---|---|
+| What it is | An on-premises platform on Kubernetes. It takes a pull request, builds, starts virtual targets or leases a bench, runs scenarios, gives a verdict and stores the evidence | A sample cockpit that the factory builds and tests end to end. It combines QNX (safety), Eclipse S-CORE (middleware), AOSP Display Safety (the cluster) and X-Verse (the simulated world) |
+| What it knows | How to *build and test* automotive software. There is nothing automotive inside it | How a mixed-criticality cockpit reacts when a sensor goes stale or a domain hangs |
+| What you do with it | Install it once, next to your lab | Use it as a starting point, then swap it for your own software. The factory stays the same |
+
+## In this section
+
+| Page | What it shows |
+|---|---|
+| [Platform layers](/how-it-works/architecture/layers/) | The five layers, what each does and the components in it |
+| [Reference cockpit](/how-it-works/architecture/reference-cockpit/) | The sample cockpit the factory is tested on, and how it handles failures |
+| [Deployment profiles](/how-it-works/architecture/deployment-profiles/) | One code base from a laptop to a fleet of sites |
+
+How a change is tested from the first build to the real bench is on [Workflows and the test ladder](/how-it-works/workflows/).

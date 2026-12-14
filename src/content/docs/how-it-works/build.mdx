@@ -1,0 +1,46 @@
+---
+title: Build and integration
+description: The Officina SDV pipeline from a commit to a signed release - Bazel builds with remote cache and execution, tests, gates, SBOM and provenance.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../components/diagrams/Diagram.astro';
+
+**officina-forge** builds, integrates, tests and releases. **forge-qnx** and **forge-aaos** do the same for QNX images and Android Automotive.
+
+<Diagram
+  title="Build pipeline: a commit is built with Bazel, tested, gated, signed and promoted"
+  height={240}
+  runs={[[0, [4, 5], 1, 6, 2, 3, 7]]}
+  nodes={[
+    { id: 'c', x: 10, y: 40, w: 100, h: 56, label: 'Commit', sub: 'pull request', kind: 'terminal' },
+    { id: 'b', x: 140, y: 40, w: 130, h: 56, label: 'Bazel build', sub: 'every target', kind: 'ofc' },
+    { id: 't', x: 300, y: 40, w: 130, h: 56, label: 'Tests', sub: 'unit, integration, module' },
+    { id: 'g', x: 460, y: 40, w: 110, h: 56, label: 'Gates', sub: 'docs, traceability' },
+    { id: 'r', x: 600, y: 40, w: 110, h: 56, label: 'Signed release', sub: 'SBOM, provenance', kind: 'good' },
+    { id: 'm', x: 10, y: 160, w: 120, h: 56, label: 'officina-mirror', sub: 'offline sources', kind: 'store' },
+    { id: 's', x: 145, y: 160, w: 120, h: 56, label: 'officina-stash', sub: 'cache, remote exec', kind: 'store' },
+    { id: 'v', x: 300, y: 160, w: 130, h: 56, label: 'officina-shells', sub: 'virtual ECUs', kind: 'ofc' },
+    { id: 'p', x: 600, y: 160, w: 110, h: 56, label: 'Promotion', sub: 'tested combinations' },
+  ]}
+  edges={[
+    { from: 'c', to: 'b' },
+    { from: 'b', to: 't' },
+    { from: 't', to: 'g' },
+    { from: 'g', to: 'r', note: 'Signed, with SBOM' },
+    { d: 'M70,160 V130 H170 V96', tone: 'muted' },
+    { d: 'M205,160 V96', tone: 'muted', both: true },
+    { d: 'M365,160 V96', tone: 'muted', both: true },
+    { from: 'r', to: 'p' },
+  ]}
+/>
+
+| Step | What happens |
+|---|---|
+| **Build** | Eclipse S-CORE for Linux, QNX, AutoSD and EB corbos Linux targets. **officina-stash** gives Bazel a remote cache and remote execution. |
+| **Tests** | Unit, integration and module tests, with virtual ECUs from **officina-shells**. |
+| **Gates** | Docs-as-code and traceability gates. |
+| **Release** | Signed release bundles with SBOM and provenance; tested module combinations are promoted. |
+| **Offline sites** | **officina-mirror** keeps Git, registry, package, AOSP and toolchain mirrors, so air-gapped sites build the same way. |

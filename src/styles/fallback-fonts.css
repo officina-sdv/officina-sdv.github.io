@@ -1,0 +1,16 @@
+/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Stand-ins shown until the web fonts arrive: a local sans-serif scaled to the width of Barlow and
+   of Inter, so that lines break in the same places and the page does not jump when the fonts swap.
+   The factors are the measured width of each font against Arial (bold for Barlow 600). */
+@font-face {
+  font-family: 'Barlow Fallback';
+  font-weight: 500 600;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Neue Bold'), local('Helvetica Bold');
+  size-adjust: 90.3%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica Neue'), local('Helvetica');
+  size-adjust: 106.6%;
+}

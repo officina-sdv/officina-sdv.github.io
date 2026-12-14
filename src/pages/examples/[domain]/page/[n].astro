@@ -1,0 +1,21 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// The examples of one vehicle domain, pages 2 to N.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Album from '../../../../components/examples/Album.astro';
+import { domains, examples, pageCount } from '../../../../data/examples';
+
+export function getStaticPaths() {
+  return domains.flatMap((d) => {
+    const n = pageCount(examples.filter((e) => e.domain === d.slug));
+    return Array.from({ length: n - 1 }, (_, i) => ({ params: { domain: d.slug, n: String(i + 2) }, props: { name: d.name } }));
+  });
+}
+const { domain } = Astro.params;
+const page = Number(Astro.params.n);
+---
+
+<StarlightPage frontmatter={{ title: `Examples: ${Astro.props.name}, page ${page}`, description: 'Worked examples of Officina SDV on real vehicle functions.', template: 'splash' }}>
+  <Album domain={domain} page={page} />
+</StarlightPage>

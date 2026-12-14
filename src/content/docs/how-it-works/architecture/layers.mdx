@@ -1,0 +1,100 @@
+---
+title: Platform layers
+description: The five layers of the Officina SDV platform - entry, core, mods, infrastructure and targets - what each does and the components in it.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../../components/diagrams/Diagram.astro';
+
+The core and the infrastructure are the same for everyone; everything specific to a software stack is a **mod**. Select a layer to jump to its components.
+
+<Diagram
+  title="Platform layers: entry, core, mods, infrastructure and targets, top to bottom"
+  width={500}
+  height={420}
+  runs={[[0, 1, 2, 3]]}
+  nodes={[
+    { id: 'e', x: 10, y: 10, w: 480, h: 52, label: 'Entry', sub: 'GitHub pull request · officina CLI · officina-lobby portal', href: '#entry' },
+    { id: 'c', x: 10, y: 92, w: 480, h: 52, label: 'Core', sub: 'relay · switchboard · Argo Workflows and Events · Kueue · ledger', kind: 'ofc', href: '#core' },
+    { id: 'm', x: 10, y: 174, w: 480, h: 52, label: 'Mods', sub: 'forge · forge-qnx · forge-aaos · shells · simulation · jack-in · bench', kind: 'ofc', href: '#mods' },
+    { id: 'i', x: 10, y: 256, w: 480, h: 52, label: 'Infrastructure', sub: 'Kubernetes · Cilium · Rook-Ceph · Harbor · OpenBao · Keycloak · KubeVirt', href: '#infrastructure' },
+    { id: 't', x: 10, y: 338, w: 480, h: 52, label: 'Targets', sub: 'Cuttlefish · QNX in QEMU · QNX Hypervisor · X-Verse and CARLA · bench boards', kind: 'ext', href: '#targets' },
+  ]}
+  edges={[
+    { from: 'e', to: 'c', label: 'every job goes through the switchboard', lx: 250, ly: 81 },
+    { from: 'c', to: 'm', label: "the workflow comes from a mod's template", lx: 250, ly: 163 },
+    { from: 'm', to: 'i', label: 'runs on', lx: 250, ly: 245 },
+    { from: 'i', to: 't', label: 'starts and controls', lx: 250, ly: 327 },
+  ]}
+/>
+
+## Entry
+
+One front door per person.
+
+| Component | Role |
+|---|---|
+| GitHub pull request | One required check per rung of the test ladder |
+| `officina` | Command-line client: log in, submit, wait, logs, artefacts, scenarios, evidence |
+| **officina-lobby** | Web portal: tools, administration, one page per mod, the live run view |
+| Live run view | Cluster, IVI and world side by side, with a live verdict |
+
+## Core
+
+Receives, authorises, queues, runs and records.
+
+| Component | Role |
+|---|---|
+| **officina-relay** | GitHub adapter: pull-request events in, checks and merge-queue results out, outbound only |
+| **officina-switchboard** | The API every job goes through: catalog, submit, logs, artefacts, role checks, speculative gating of merge candidates |
+| Argo Events and Workflows | The only job engine |
+| Kueue | Quotas and licence-aware admission |
+| **officina-patchbay** | Enables and disables mods, resolves their dependencies, pins revisions |
+| **officina-ledger** | Evidence index and write-once store, with attestations |
+| **officina-mirror**, **officina-stash** | Git, registry, package, AOSP and toolchain mirrors; Bazel remote cache and execution |
+| **officina-radar** | Metrics, logs, traces and dashboards |
+| **officina-deck**, **officina-tty**, **officina-uplink** | Browser workspaces; consoles and flashing; gateway for AI agents and IDEs |
+
+## Mods
+
+What the factory can do, one plug-in per software stack.
+
+| Component | Role |
+|---|---|
+| **officina-forge** | Eclipse S-CORE build, integration, tests, gates and releases |
+| **officina-forge-qnx** | QNX images and hypervisor configurations |
+| **officina-forge-aaos** | Android Automotive builds, CTS and VTS |
+| **officina-shells** | Virtual ECUs: KubeVirt, Cuttlefish, QEMU, the QNX Hypervisor |
+| Simulation | X-Verse, CARLA and scenario runners |
+| **officina-jack-in** | Joins virtual and bench ECUs to a scenario, with Zenoh and SIL Kit |
+| **officina-bench** | Bench leasing, flashing, time sync, bus gateways and fault injection |
+| **officina-showroom** | The [reference cockpit](/how-it-works/architecture/reference-cockpit/) sample |
+
+## Infrastructure
+
+On-premises, open APIs only. The versions and the full list are on [Reference stack](/how-it-works/reference-stack/).
+
+| Component | Role |
+|---|---|
+| Kubernetes | RKE2 or any conformant cluster |
+| Cilium and Gateway API | Network and ingress |
+| Rook-Ceph | S3 with object lock |
+| Harbor | Signed images |
+| OpenBao and External Secrets | Secrets and PKI |
+| Keycloak | Identity, OIDC |
+| KubeVirt | Virtual machines as pods |
+| Node pools | Build, shells, simulation, real-time HiL |
+
+## Targets
+
+Where the software under test runs.
+
+| Target | What it is |
+|---|---|
+| Cuttlefish | Android Automotive, multi-VM |
+| QNX in QEMU | A virtual ECU |
+| QNX Hypervisor in QEMU/KVM | Host and guests, virtual |
+| X-Verse and CARLA | The simulated world |
+| Bench boards | Physical ECUs on a leased bench |

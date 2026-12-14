@@ -1,0 +1,97 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// The examples album: a grid of example cards, with domain tabs and numbered pages once there is
+// more than one domain or more than one page.
+import { Image } from 'astro:assets';
+import { domains, examples, domainOf, pageCount, pageOf } from '../../data/examples';
+
+interface Props {
+  domain?: string;
+  page: number;
+}
+const { domain, page } = Astro.props;
+const list = domain ? examples.filter((e) => e.domain === domain) : examples;
+const pages = pageCount(list);
+const shown = pageOf(list, page);
+const base = domain ? `/examples/${domain}/` : '/examples/';
+const pageHref = (n: number) => (n === 1 ? base : `${base}page/${n}/`);
+const tabs = [{ href: '/examples/', name: 'All', count: examples.length, current: !domain }, ...domains.map((d) => ({ href: `/examples/${d.slug}/`, name: d.name, count: examples.filter((e) => e.domain === d.slug).length, current: d.slug === domain }))];
+---
+
+<div class="album not-content">
+  {domains.length > 1 && (
+    <nav class="tabs" aria-label="Domains">
+      {tabs.map((t) => <a href={t.href} aria-current={t.current ? 'page' : undefined}>{t.name}<span>{t.count}</span></a>)}
+    </nav>
+  )}
+
+  {domain && <p class="blurb">{domainOf(domain).blurb}</p>}
+
+  <ul class="grid">
+    {shown.map((e) => (
+      <li>
+        <a class="card" href={e.href}>
+          <span class="thumb"><Image src={e.thumb} alt={e.thumbAlt} widths={[360, 560]} sizes="(max-width: 700px) 100vw, 360px" /></span>
+          <span class="body">
+            <span class="meta"><span class="dom">{domainOf(e.domain).name}</span><span>{e.kind} · {e.date}</span></span>
+            <strong>{e.title}</strong>
+            <span class="sum">{e.summary}</span>
+            <span class="verdicts">{e.verdicts.map((v) => <span class={`v ${v}`}>{v}</span>)}</span>
+            <span class="tags">{e.tags.map((t) => <span>{t}</span>)}</span>
+            <span class="more">Read the report →</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  {pages > 1 && (
+  <nav class="pager" aria-label="Pages">
+    {page > 1 ? <a href={pageHref(page - 1)} rel="prev">← Previous</a> : <span class="off">← Previous</span>}
+    <span class="nums">
+      {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (n === page ? <span aria-current="page">{n}</span> : <a href={pageHref(n)}>{n}</a>))}
+    </span>
+    {page < pages ? <a href={pageHref(page + 1)} rel="next">Next →</a> : <span class="off">Next →</span>}
+  </nav>
+  )}
+</div>
+
+<style>
+  .album { margin-top: 1rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+  .tabs a { display: inline-flex; gap: 0.5rem; align-items: center; padding: 0.35rem 0.85rem; border-radius: 999px; border: 1px solid var(--sl-color-gray-5); color: var(--sl-color-gray-2); text-decoration: none; font-size: var(--sl-text-sm); }
+  .tabs a:hover { border-color: var(--sl-color-gray-3); color: var(--sl-color-white); }
+  .tabs a[aria-current] { border-color: var(--sl-color-gray-3); color: var(--sl-color-white); background: var(--sl-color-gray-6); }
+  .tabs span { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .blurb { color: var(--sl-color-gray-2); margin: 0 0 1.25rem; }
+
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; }
+  .grid li { margin: 0; }
+  .card { height: 100%; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--sl-color-gray-5); border-radius: 0.8rem; overflow: hidden; background: var(--sl-color-gray-6); text-decoration: none; color: inherit; transition: border-color 0.15s, transform 0.15s; }
+  .card:hover { border-color: var(--sl-color-gray-3); transform: translateY(-2px); }
+  .card:focus-visible { outline: 2px solid var(--sl-color-white); outline-offset: 3px; }
+  .thumb { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #fff; border-bottom: 1px solid var(--sl-color-gray-5); }
+  .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .body { display: grid; gap: 0.5rem; align-content: start; padding: 1rem 1.1rem 1.1rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .dom { color: var(--sl-color-text-accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  strong { font-size: var(--sl-text-lg); line-height: 1.3; color: var(--sl-color-white); }
+  .sum { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); line-height: 1.5; }
+  .verdicts, .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .v { font-family: var(--sl-font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid; }
+  .v.pass { color: var(--dg-ok); border-color: color-mix(in srgb, var(--dg-ok) 50%, transparent); }
+  .v.fail { color: var(--dg-bad); border-color: color-mix(in srgb, var(--dg-bad) 50%, transparent); }
+  .v.invalid { color: var(--dg-warn); border-color: color-mix(in srgb, var(--dg-warn) 50%, transparent); }
+  .tags span { font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); padding: 0.05rem 0.45rem; border-radius: 0.3rem; background: var(--sl-color-black); border: 1px solid var(--sl-color-gray-5); }
+  .more { font-size: var(--sl-text-sm); font-weight: 600; color: var(--sl-color-text-accent); margin-top: 0.25rem; }
+
+  .pager { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 2rem; font-size: var(--sl-text-sm); }
+  .pager a { color: var(--sl-color-gray-2); text-decoration: none; }
+  .pager a:hover { color: var(--sl-color-white); }
+  .pager .off { color: var(--sl-color-gray-3); }
+  .nums { display: flex; gap: 0.35rem; }
+  .nums a, .nums span { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: 0.5rem; border: 1px solid var(--sl-color-gray-5); }
+  .nums span[aria-current] { border-color: var(--sl-color-gray-3); color: var(--sl-color-white); background: var(--sl-color-gray-6); }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+</style>

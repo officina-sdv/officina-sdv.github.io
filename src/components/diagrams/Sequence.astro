@@ -1,0 +1,156 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// A sequence diagram in SVG: one lifeline per actor, numbered messages top to bottom,
+// and notes on a lifeline for what an actor does by itself. The messages play in order: a pulse runs
+// along each arrow and the receiving actor lights up. Blue is flow; red is not used.
+interface Actor {
+  id: string;
+  label: string;
+  kind?: 'ofc' | 'ext';
+}
+interface Message {
+  from: string;
+  to?: string;
+  label: string;
+  reply?: boolean;
+}
+interface Props {
+  title: string;
+  caption?: string;
+  actors: Actor[];
+  messages: Message[];
+  width?: number;
+}
+import { lookup } from './glossary';
+const { title, caption, actors, messages, width = 720 } = Astro.props;
+const uid = `sq-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const pad = 16;
+const lane = (width - pad * 2) / actors.length;
+const xOf = Object.fromEntries(actors.map((a, i) => [a.id, pad + lane * i + lane / 2]));
+const top = 56;
+const row = 40;
+const height = top + messages.length * row + 24;
+const lw = (t: string) => t.length * 6.2 + 14;
+---
+
+<figure class="sq not-content" data-seq>
+  <div class="scroll"><svg viewBox={`0 0 ${width} ${height}`} role="group" aria-labelledby={`${uid}-t`} style={`max-width:${width}px`}>
+    <title id={`${uid}-t`}>{title}</title>
+    <defs>
+      <marker id={`${uid}-a`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="head" />
+      </marker>
+    </defs>
+    {actors.map((a) => (
+      <g class={`actor ${a.kind ?? 'ofc'}`} data-actor={a.id}>
+        <line x1={xOf[a.id]} x2={xOf[a.id]} y1={top - 8} y2={height - 10} />
+        {(() => {
+          const g = lookup(a.label);
+          const head = (
+            <g data-tip-title={g ? a.label : undefined} data-tip-desc={g?.desc}>
+              <rect x={xOf[a.id] - lane / 2 + 6} y="8" width={lane - 12} height="32" rx="8" />
+              <text x={xOf[a.id]} y="29">{a.label}</text>
+            </g>
+          );
+          return g ? <a href={g.href} class="ln" aria-label={`${a.label}: ${g.desc}`}>{head}</a> : head;
+        })()}
+      </g>
+    ))}
+    {messages.map((m, i) => {
+      const y = top + i * row + 20;
+      const x1 = xOf[m.from];
+      if (!m.to || m.to === m.from) {
+        const w = lw(m.label) + 12;
+        const nx = Math.min(Math.max(x1, w / 2 + 4), width - w / 2 - 4);
+        return (
+          <g class="note" data-k={i} data-who={m.from}>
+            <rect x={nx - w / 2} y={y - 13} width={w} height="22" rx="6" />
+            <text x={nx} y={y + 2}><tspan class="n">{i + 1}</tspan> {m.label}</text>
+          </g>
+        );
+      }
+      const x2 = xOf[m.to];
+      const dir = x2 > x1 ? 1 : -1;
+      return (
+        <g class={`msg ${m.reply ? 'reply' : ''}`} data-k={i} data-who={m.to}>
+          <line x1={x1} y1={y} x2={x2 - dir * 3} y2={y} marker-end={`url(#${uid}-a)`} />
+          <rect class="lbg" x={(x1 + x2) / 2 - (lw(m.label) + 12) / 2} y={y - 18} width={lw(m.label) + 12} height="14" rx="3" />
+          <text x={(x1 + x2) / 2} y={y - 7}><tspan class="n">{i + 1}</tspan> {m.label}</text>
+        </g>
+      );
+    })}
+  </svg></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  import { animate, ease } from './animate';
+  import { tips } from './tips';
+  import { swipeHint, follower } from './swipe';
+  const NS = 'http://www.w3.org/2000/svg';
+  document.querySelectorAll<HTMLElement>('figure[data-seq]').forEach((fig) => {
+    const svg = fig.querySelector('svg')!;
+    const items = [...svg.querySelectorAll<SVGGElement>('[data-k]')].sort((a, b) => +a.dataset.k! - +b.dataset.k!);
+    const follow = follower(fig.querySelector<HTMLElement>('.scroll')!);
+    const actor = (id?: string) => svg.querySelector<SVGGElement>(`[data-actor="${id}"]`);
+    const dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('r', '4.5');
+    dot.setAttribute('class', 'pulse');
+    svg.append(dot);
+    animate(fig, {
+      count: items.length,
+      travels: (k) => !!items[k].querySelector('line'),
+      begin: (k) => {
+        if (k === 0) svg.querySelectorAll('.on, .done').forEach((e) => e.classList.remove('on', 'done'));
+        svg.querySelectorAll('[data-k].on').forEach((e) => e.classList.replace('on', 'done'));
+        svg.querySelectorAll('.actor.on').forEach((e) => e.classList.remove('on'));
+        items[k].classList.add('hot');
+      },
+      frame: (k, t) => {
+        const l = items[k].querySelector('line')!;
+        const x1 = +l.getAttribute('x1')!, x2 = +l.getAttribute('x2')!, y = +l.getAttribute('y1')!;
+        dot.setAttribute('cx', String(x1 + (x2 - x1) * ease(t)));
+        dot.setAttribute('cy', String(y));
+        dot.classList.add('live');
+      },
+      arrive: (k) => {
+        dot.classList.remove('live');
+        items[k].classList.replace('hot', 'on');
+        actor(items[k].dataset.who)?.classList.add('on');
+        follow(items[k]);
+      },
+      dwell: (k) => (k === items.length - 1 ? 2400 : 900),
+    }, 650);
+    tips(fig);
+    swipeHint(fig, fig.querySelector<HTMLElement>('.scroll')!);
+  });
+</script>
+
+<style>
+  .sq { margin: 1.25rem 0 1.5rem; }
+  .scroll { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 720px; height: auto; margin-inline: auto; font-family: var(--sl-font); }
+  .actor line { stroke: var(--sl-color-gray-5); stroke-dasharray: 3 4; }
+  .actor rect { fill: var(--sl-color-gray-6); stroke: color-mix(in srgb, var(--dg-flow) 35%, var(--sl-color-gray-5)); stroke-width: 1.2; transition: stroke 0.3s, fill 0.3s; }
+  .actor.ext rect { stroke: var(--sl-color-gray-4); stroke-dasharray: 4 3; fill: transparent; }
+  .actor text { font-size: 11.5px; font-weight: 600; fill: var(--sl-color-white); text-anchor: middle; }
+  .msg line { stroke: var(--sl-color-gray-4); stroke-width: 1.4; transition: stroke 0.3s; }
+  .msg.hot line, .msg.on line { stroke: var(--dg-flow); stroke-width: 1.8; }
+  .msg.done line { stroke: color-mix(in srgb, var(--dg-flow) 45%, var(--sl-color-gray-4)); }
+  .msg.on text, .note.on text { fill: var(--sl-color-white); font-weight: 600; }
+  .note.on rect { stroke: var(--dg-flow); }
+  .note.done rect { stroke: color-mix(in srgb, var(--dg-flow) 45%, var(--sl-color-gray-5)); }
+  .ln { cursor: pointer; outline: none; }
+  .ln:hover rect, .ln:focus-visible rect { stroke: var(--dg-flow); stroke-width: 1.8; }
+  .actor.on rect { stroke: var(--dg-flow); fill: color-mix(in srgb, var(--dg-flow) 14%, var(--sl-color-gray-6)); }
+  :global(.sq .pulse) { fill: var(--dg-flow); opacity: 0; }
+  :global(.sq .pulse.live) { opacity: 1; }
+  .msg.reply line { stroke: var(--sl-color-gray-4); stroke-dasharray: 5 4; }
+  .head { fill: var(--sl-color-gray-4); }
+  .msg text, .note text { font-size: 10.5px; fill: var(--sl-color-gray-2); text-anchor: middle; }
+  .lbg { fill: var(--sl-color-bg, var(--sl-color-black)); }
+  .note rect { fill: var(--sl-color-black); stroke: var(--sl-color-gray-5); }
+  .n { font-weight: 700; fill: var(--dg-flow); }
+  figcaption { margin-top: 0.5rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); text-align: center; }
+</style>

@@ -1,0 +1,52 @@
+---
+title: Core and security
+description: How the Officina SDV core authorises every request before any work starts, and the security controls built into the platform.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../components/diagrams/Diagram.astro';
+
+A small core receives every request, checks the caller's role and starts a workflow. The work itself is done by **mods**, each with the same contract, so new capability is added as a mod instead of a fork of the core.
+
+## Every request is authorised first
+
+<Diagram
+  title="Flowchart: a request is signed in, its role is checked, then a workflow starts or the refusal is recorded"
+  height={300}
+  runs={[[0, 1, 2, 3], [0, 1, 2, 4]]}
+  nodes={[
+    { id: 'req', x: 10, y: 40, w: 150, h: 50, label: 'Request', sub: 'GitHub, CLI or portal', kind: 'terminal' },
+    { id: 'idp', x: 200, y: 40, w: 170, h: 50, label: 'Signed-in identity', sub: 'short-lived token' },
+    { id: 'sw', x: 410, y: 40, w: 170, h: 50, label: 'officina-switchboard', sub: 'role check', kind: 'ofc' },
+    { id: 'dec', x: 445, y: 120, w: 100, h: 70, label: 'Allowed?', kind: 'decision' },
+    { id: 'wf', x: 590, y: 130, w: 120, h: 50, label: 'Workflow', sub: 'from a mod', kind: 'good' },
+    { id: 'no', x: 420, y: 230, w: 150, h: 50, label: 'Refused', sub: 'recorded as audit event', kind: 'bad' },
+    { id: 'pb', x: 590, y: 230, w: 120, h: 50, label: 'officina-patchbay', sub: 'enables mods', kind: 'ofc' },
+  ]}
+  edges={[
+    { from: 'req', to: 'idp' },
+    { from: 'idp', to: 'sw' },
+    { from: 'sw', to: 'dec' },
+    { from: 'dec', to: 'wf', label: 'yes', lx: 567, ly: 149, note: 'Allowed: workflow starts' },
+    { from: 'dec', to: 'no', label: 'no', lx: 508, ly: 214, note: 'Refused and recorded' },
+    { from: 'pb', to: 'wf', tone: 'muted' },
+  ]}
+/>
+
+| Component | Role |
+|---|---|
+| **officina-switchboard** | The API every job goes through: catalog, submit, logs, artefacts, role checks, speculative gating of merge candidates |
+| **officina-patchbay** | Enables and disables mods, resolves their dependencies, pins revisions |
+| **officina-lobby** | Web portal: tools, administration, one page per mod, the live run view |
+| `officina` | Command-line client: log in, submit, wait, logs, artefacts, scenarios, evidence |
+
+## Security controls
+
+| Control | What it means |
+|---|---|
+| **One identity, end to end** | Every user signs in once, through the identity provider, to every tool. Roles come from groups. |
+| **A role check on every job** | Every command and every job checks the caller's role. Refusals are recorded as audit events. |
+| **No static keys** | Short-lived tokens and temporary storage credentials, exchanged at sign-in. Nothing long-lived on disk. |
+| **Signed, with SBOM and provenance** | Images and releases are signed and carry a software bill of materials and provenance. |

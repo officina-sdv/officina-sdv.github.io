@@ -1,0 +1,28 @@
+/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The Read the Docs theme with the Officina SDV colours: graphite, a calm red, the brand fonts' fallbacks. */
+:root { --ofc-graphite: #1e2227; --ofc-graphite-2: #262b31; --ofc-red: #c4505a; --ofc-red-soft: #e07a7f; }
+
+.wy-side-nav-search { background-color: var(--ofc-graphite); }
+.wy-side-nav-search > a, .wy-side-nav-search .wy-dropdown > a { color: #f1f3f5; font-weight: 600; }
+.wy-side-nav-search > div.version { color: var(--ofc-red-soft); font-size: 85%; }
+.wy-side-nav-search input[type='text'] { border-color: #383e46; }
+.wy-nav-side { background: var(--ofc-graphite-2); }
+.wy-menu-vertical header, .wy-menu-vertical p.caption { color: var(--ofc-red-soft); }
+.wy-nav-top { background: var(--ofc-graphite); }
+.wy-nav-top a { color: #f1f3f5; }
+
+a, a:visited { color: #b4323e; }
+a:hover { color: #8a1f2a; }
+.wy-menu-vertical a, .wy-menu-vertical a:visited { color: #c1c7cd; }
+.wy-menu-vertical li.current a, .wy-menu-vertical li.current a:visited { color: #404040; }
+.wy-menu-vertical li.on a, .wy-menu-vertical li.current > a { color: #1e2227; }
+
+.rst-content code, .rst-content tt, code { color: #8a1f2a; }
+.btn-neutral { border-radius: 4px; }
+
+/* Text that the theme sets too pale to read. */
+footer, footer p { color: #595959; }
+a code, .rst-content a code { color: #8a1f2a; }
+/* On a phone the closed menu is off screen: keep the keyboard out of it too. */
+@media screen and (max-width: 768px) { .wy-nav-side:not(.shift) { visibility: hidden; } }

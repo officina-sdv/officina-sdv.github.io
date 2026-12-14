@@ -1,0 +1,69 @@
+---
+title: Workflows and the test ladder
+description: Argo Workflows runs every Officina SDV job; Kueue admits jobs within quotas and licences; a change climbs a ladder of test rungs from unit tests to the real bench.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../components/diagrams/Diagram.astro';
+
+**Argo Workflows is the only workflow engine**: every job runs there, and GitHub Actions never becomes a second CI.
+
+## The test ladder
+
+A change climbs a ladder of **rungs**, from the cheapest test to the real bench. A scenario names a rung, not a machine, so the same test runs on a laptop, in the lab and on the bench. A passing virtual result never counts as a hardware result.
+
+<Diagram
+  title="The test ladder: five rungs from build and unit tests to hardware in the loop"
+  height={320}
+  runs={[[0, 1, 2, 3]]}
+  nodes={[
+    { id: 'r0', x: 10, y: 220, w: 132, h: 56, label: 'Build and unit', sub: 'R0 · minutes' },
+    { id: 'r1', x: 150, y: 175, w: 132, h: 56, label: 'One virtual ECU', sub: 'R1 · 10–20 min' },
+    { id: 'r2', x: 290, y: 130, w: 132, h: 56, label: 'Software in loop', sub: 'R2 · 15–30 min' },
+    { id: 'r3', x: 430, y: 85, w: 132, h: 56, label: 'Mixed criticality', sub: 'R3 · 20–40 min' },
+    { id: 'r4', x: 570, y: 40, w: 140, h: 56, label: 'Hardware in loop', sub: 'R4 · 30–60 min', kind: 'ofc' },
+  ]}
+  edges={[
+    { d: 'M76,220 V203 H150', tone: 'muted' },
+    { d: 'M216,175 V158 H290', tone: 'muted' },
+    { d: 'M356,130 V113 H430', tone: 'muted' },
+    { d: 'M496,85 V68 H570', tone: 'muted' },
+    { d: 'M10,300 H705', label: 'cheapest and fastest  →  closest to the real car', lx: 360, ly: 296, tone: 'muted' },
+  ]}
+/>
+
+| Rung | Where it runs | When |
+|---|---|---|
+| **R0** Build and unit | Build pods: S-CORE, QNX and Android unit tests | every push |
+| **R1** One virtual ECU | QNX in QEMU, or one Android VM fed by recorded signals | every pull request |
+| **R2** Software in the loop | X-Verse with virtual ECUs and Cuttlefish | changes on safety paths |
+| **R3** Mixed criticality | Multi-VM targets; hypervisor guests forced to fail | safety changes, nightly |
+| **R4** Hardware in the loop | A bench board plus virtual targets on the bench network | merge candidates, release |
+
+The pull request gets one required check per rung. A red check blocks the merge, and the merge queue only lets in what passed.
+
+## Admission
+
+**Kueue** sets quotas and admits a job only when the licences it needs are available.
+
+<Diagram
+  title="Flowchart: a submitted job is admitted when quota and licences allow, otherwise it waits in the queue"
+  height={240}
+  runs={[[0, 1, 2], [0, 3], [0, 1, 4]]}
+  nodes={[
+    { id: 'job', x: 10, y: 43, w: 120, h: 50, label: 'Job submitted', sub: 'by a workflow', kind: 'terminal' },
+    { id: 'q', x: 165, y: 30, w: 140, h: 76, label: 'Quota left?', kind: 'decision' },
+    { id: 'lic', x: 345, y: 30, w: 150, h: 76, label: 'Licences free?', kind: 'decision' },
+    { id: 'run', x: 540, y: 43, w: 170, h: 50, label: 'Admitted', sub: 'runs on a node pool', kind: 'good' },
+    { id: 'wait', x: 300, y: 170, w: 150, h: 50, label: 'Waits in the queue', sub: 'until capacity frees' },
+  ]}
+  edges={[
+    { from: 'job', to: 'q' },
+    { from: 'q', to: 'lic', label: 'yes', lx: 325, ly: 62 },
+    { from: 'lic', to: 'run', label: 'yes', lx: 517, ly: 62, note: 'Admitted' },
+    { d: 'M235,106 V195 H300', label: 'no', lx: 247, ly: 150, tone: 'muted', note: 'No quota left: waits' },
+    { d: 'M420,106 V170', label: 'no', lx: 432, ly: 142, tone: 'muted', note: 'No licence free: waits' },
+  ]}
+/>

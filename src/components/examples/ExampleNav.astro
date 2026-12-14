@@ -1,0 +1,33 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// Album navigation on an example: which one of how many, the previous and next examples, and the album.
+import { examples, domainOf } from '../../data/examples';
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+const i = examples.findIndex((e) => e.href === here);
+const prev = i > 0 ? examples[i - 1] : null;
+const next = i >= 0 && i < examples.length - 1 ? examples[i + 1] : null;
+const ex = examples[i];
+---
+
+{ex && (
+  <nav class="exnav not-content" aria-label="Examples">
+    <a class="all" href="/examples/">← All examples</a>
+    <span class="pos"><a href={`/examples/${ex.domain}/`}>{domainOf(ex.domain).name}</a> · Example {i + 1} of {examples.length}</span>
+    <span class="pn">
+      {prev ? <a href={prev.href} rel="prev" title={prev.title}>‹ Previous</a> : <span class="off">‹ Previous</span>}
+      {next ? <a href={next.href} rel="next" title={next.title}>Next ›</a> : <span class="off">Next ›</span>}
+    </span>
+  </nav>
+)}
+
+<style>
+  .exnav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0.9rem; margin: 0 0 1.5rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.6rem; background: var(--sl-color-gray-6); font-size: var(--sl-text-sm); }
+  .exnav a { color: var(--sl-color-gray-1); text-decoration: none; }
+  .exnav a:hover { color: var(--sl-color-text-accent); }
+  .pos { color: var(--sl-color-gray-3); }
+  .pos a { color: var(--sl-color-text-accent); }
+  .pn { display: flex; gap: 1rem; }
+  .off { color: var(--sl-color-gray-3); }
+  @media (max-width: 50rem) { .exnav a { display: inline-block; padding-block: 0.6rem; } }
+</style>

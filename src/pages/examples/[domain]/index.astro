@@ -1,0 +1,18 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// The examples of one vehicle domain, first page.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Album from '../../../components/examples/Album.astro';
+import { domains } from '../../../data/examples';
+
+export function getStaticPaths() {
+  return domains.map((d) => ({ params: { domain: d.slug }, props: { name: d.name, blurb: d.blurb } }));
+}
+const { domain } = Astro.params;
+const { name, blurb } = Astro.props;
+---
+
+<StarlightPage frontmatter={{ title: `Examples: ${name}`, description: blurb, template: 'splash' }}>
+  <Album domain={domain} page={1} />
+</StarlightPage>

@@ -1,0 +1,80 @@
+---
+title: Reference cockpit
+description: officina-showroom, the sample mixed-criticality cockpit Officina SDV is tested on - QNX, Eclipse S-CORE, AOSP Display Safety and X-Verse - and how it handles stale data and hangs.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../../components/diagrams/Diagram.astro';
+
+**officina-showroom** is a sample mod that the factory builds and tests like any customer software. It runs fully virtual (Cuttlefish and QNX in QEMU) or with the QNX target on a real bench board. It is a demonstration, not a certified safety product.
+
+## Topology
+
+<Diagram
+  title="Reference cockpit topology: X-Verse and CARLA feed virtual ECUs, the Android Automotive cluster and the radar ECU on QNX; the freshness gateway returns the warning level or radar unavailable"
+  height={420}
+  runs={[[7, [0, 1], 2, 3, 4, 5, 6, 8]]}
+  groups={[
+    { x: 10, y: 34, w: 185, h: 376, label: 'World and bus' },
+    { x: 215, y: 34, w: 245, h: 260, label: 'Cuttlefish · AOSP' },
+    { x: 490, y: 34, w: 220, h: 376, label: 'QNX target', tone: 'accent' },
+  ]}
+  nodes={[
+    { id: 'xv', x: 25, y: 64, w: 155, h: 56, label: 'X-Verse + CARLA', sub: 'physics, sensors, traffic' },
+    { id: 'zen', x: 25, y: 160, w: 155, h: 50, label: 'Zenoh bus', sub: 'vehicle signals' },
+    { id: 'br', x: 25, y: 250, w: 155, h: 50, label: 'Zenoh ⇄ SOME/IP', sub: 'bridge to the ECUs' },
+    { id: 'cc', x: 25, y: 340, w: 155, h: 50, label: 'S-CORE cruise', sub: 'control + VCU, virtual' , kind: 'ofc' },
+    { id: 'cl', x: 230, y: 64, w: 215, h: 56, label: 'Cluster VM', sub: 'safety monitor · cluster UI', kind: 'ofc' },
+    { id: 'inf', x: 230, y: 218, w: 215, h: 56, label: 'Infotainment VM', sub: 'DriverUI and apps' },
+    { id: 'host', x: 505, y: 64, w: 190, h: 56, label: 'QNX Hypervisor host', sub: 'S-CORE Launch, Health Monitor', kind: 'ofc' },
+    { id: 'rad', x: 505, y: 160, w: 190, h: 50, label: 'Radar fusion ECU', sub: 'computes the level', kind: 'ofc' },
+    { id: 'fg', x: 505, y: 250, w: 190, h: 50, label: 'Freshness gateway', sub: 'marks stale radar data', kind: 'ofc' },
+    { id: 'rich', x: 505, y: 340, w: 190, h: 50, label: 'Rich guest', sub: 'non-safety domain', kind: 'ext' },
+  ]}
+  edges={[
+    { d: 'M160,64 V22 H476 V185 H505', label: 'distance', lx: 320, ly: 18 },
+    { from: 'xv', to: 'zen' },
+    { from: 'zen', to: 'br', both: true },
+    { from: 'br', to: 'cc', both: true, label: 'SOME/IP', lx: 132, ly: 325 },
+    { from: 'rad', to: 'fg', label: 'level', lx: 622, ly: 233 },
+    { d: 'M505,275 H468 V92 H445', label: 'level 0–3, or radar unavailable', lx: 357, ly: 146 },
+    { d: 'M250,218 V120', label: 'heartbeat + gRPC', lx: 315, ly: 192, tone: 'muted' },
+    { from: 'host', to: 'rad', tone: 'muted', label: 'supervises', lx: 648, ly: 143 },
+    { d: 'M695,365 H703 V92 H695', tone: 'muted', dashed: true },
+  ]}
+/>
+
+The radar fusion ECU runs on QNX, under the S-CORE launch and health managers. QNX draws nothing; it supervises and decides whether the data is still valid. The dashed line on the right is the rich guest's watchdog to the host.
+
+## When the radar goes stale
+
+<Diagram
+  title="Flowchart: the radar ECU computes a level, the freshness gateway checks the data is still fresh; if it is, the cluster shows the level, otherwise radar unavailable"
+  height={230}
+  runs={[[0, 1, 2], [0, 1, 3]]}
+  nodes={[
+    { id: 'in', x: 10, y: 90, w: 110, h: 50, label: 'Radar data', sub: 'from the world', kind: 'terminal' },
+    { id: 'lv', x: 145, y: 90, w: 150, h: 50, label: 'Radar fusion ECU', sub: 'computes level 0–3', kind: 'ofc' },
+    { id: 'd', x: 320, y: 77, w: 150, h: 76, label: 'Data still fresh?', kind: 'decision' },
+    { id: 'ok', x: 520, y: 20, w: 190, h: 50, label: 'Cluster shows', sub: 'the warning level', kind: 'good' },
+    { id: 'na', x: 520, y: 160, w: 190, h: 50, label: 'Cluster shows', sub: '"radar unavailable"', kind: 'bad' },
+  ]}
+  edges={[
+    { from: 'in', to: 'lv' },
+    { from: 'lv', to: 'd' },
+    { d: 'M395,77 V45 H520', label: 'yes', lx: 440, ly: 40, note: 'Level shown' },
+    { d: 'M395,153 V185 H520', label: 'no: marked stale', lx: 455, ly: 180, note: 'Radar unavailable' },
+  ]}
+/>
+
+The freshness gateway makes this decision on the QNX side, so the cluster never shows an old value as if it were current.
+
+## Failures it is built to show
+
+| Failure | What keeps running |
+|---|---|
+| The radar sensor goes away | The freshness gateway marks the data stale; the cluster shows "radar unavailable" instead of an old value |
+| The infotainment VM hangs | The cluster keeps running; a hang in infotainment never freezes it |
+| The rich guest hangs | The QNX host keeps the safety functions running |

@@ -1,0 +1,159 @@
+---
+// SPDX-FileCopyrightText: 2026 The Officina SDV Authors
+// SPDX-License-Identifier: Apache-2.0
+// The platform layers as HTML blocks: one row per layer, one chip per component, coloured by the stack it belongs to.
+// It reflows on a phone and is its own text alternative. Every chip links to the page that documents it:
+// the user documentation for what the lab platform installs today, How it Works or Architecture for the rest.
+import { lookup } from './diagrams/glossary';
+type Kind = 'ofc' | 'score' | 'qnx' | 'aos' | 'xv' | 'plain';
+const layers: { name: string; sub: string; chips: [Kind, string, string, string][] }[] = [
+  { name: 'Entry', sub: 'One front door per person', chips: [
+    ['plain', 'GitHub pull request', 'one required check per rung', '/how-it-works/github/'],
+    ['plain', 'officina CLI', 'submit, logs, scenarios, evidence', '/how-it-works/core/'],
+    ['ofc', 'officina-lobby', 'web portal, one page per mod', '/how-it-works/core/'],
+    ['ofc', 'Live run view', 'cluster, IVI and world side by side, live verdict', '/how-it-works/architecture/layers/#entry'],
+  ] },
+  { name: 'Core', sub: 'Receives, authorises, queues, runs, records', chips: [
+    ['ofc', 'officina-relay', 'GitHub ⇄ cluster, outbound only, merge queue', '/how-it-works/github/'],
+    ['ofc', 'officina-switchboard', 'API, identity, roles, speculative gating', '/how-it-works/core/'],
+    ['ofc', 'Argo Events + Workflows', 'the only job engine', '/how-it-works/workflows/'],
+    ['ofc', 'Kueue', 'quotas, licence-aware admission', '/how-it-works/workflows/#admission'],
+    ['ofc', 'officina-patchbay', 'turns mods on and off', '/how-it-works/core/'],
+    ['ofc', 'officina-ledger', 'write-once evidence, attestations', '/how-it-works/evidence/'],
+    ['ofc', 'officina-mirror · stash', 'mirrors, remote cache and execution', '/how-it-works/build/'],
+    ['ofc', 'officina-radar', 'metrics, logs, traces, dashboards', '/how-it-works/architecture/layers/#core'],
+    ['ofc', 'officina-deck', 'browser workspaces, devcontainers', '/how-it-works/architecture/layers/#core'],
+  ] },
+  { name: 'Mods', sub: 'What the factory can do, one plug-in per stack', chips: [
+    ['score', 'officina-forge', 'S-CORE build, integration, release', '/how-it-works/build/'],
+    ['qnx', 'officina-forge-qnx', 'QNX images, hypervisor configs', '/how-it-works/build/'],
+    ['aos', 'officina-forge-aaos', 'Android Automotive build, CTS/VTS', '/how-it-works/build/'],
+    ['ofc', 'officina-shells', 'virtual ECUs: KubeVirt, Cuttlefish, QEMU', '/how-it-works/simulation/'],
+    ['xv', 'Simulation', 'X-Verse, CARLA, scenario runners', '/how-it-works/simulation/'],
+    ['xv', 'officina-jack-in', 'Zenoh + SIL Kit, joins virtual and bench', '/how-it-works/simulation/'],
+    ['ofc', 'officina-bench', 'bench leasing, flashing, fault injection', '/how-it-works/hardware-in-the-loop/'],
+    ['qnx', 'officina-showroom', 'the reference cockpit sample', '/how-it-works/architecture/reference-cockpit/'],
+  ] },
+  { name: 'Infrastructure', sub: 'On-premises, open APIs only', chips: [
+    ['plain', 'Kubernetes', 'RKE2 or any conformant cluster', '/docs/reference/components/'],
+    ['plain', 'Cilium + Gateway API', 'network and ingress', '/docs/reference/network/'],
+    ['plain', 'Rook-Ceph', 'S3 with object lock', '/docs/reference/components/'],
+    ['plain', 'Harbor', 'signed images', '/docs/reference/components/'],
+    ['plain', 'OpenBao + ESO', 'secrets and PKI', '/docs/reference/components/'],
+    ['plain', 'Keycloak', 'identity, OIDC', '/docs/reference/roles/'],
+    ['plain', 'KubeVirt', 'VMs as pods', '/how-it-works/reference-stack/'],
+    ['plain', 'Node pools', 'build · shells · sim · rt-hil', '/docs/reference/node-pools/'],
+  ] },
+  { name: 'Targets', sub: 'Where the software under test runs', chips: [
+    ['aos', 'Cuttlefish', 'Android Automotive, multi-VM', '/how-it-works/simulation/'],
+    ['qnx', 'QNX in QEMU', 'virtual ECU', '/how-it-works/simulation/'],
+    ['qnx', 'QNX Hypervisor in QEMU/KVM', 'host + guests, virtual', '/how-it-works/simulation/'],
+    ['xv', 'X-Verse + CARLA', 'the simulated world', '/how-it-works/simulation/'],
+    ['qnx', 'Bench boards', 'physical ECUs on a leased bench', '/how-it-works/hardware-in-the-loop/'],
+  ] },
+];
+const arrows = ['every job goes through the switchboard', "the workflow comes from a mod's template", 'runs on', 'starts and controls'];
+const legend: [Kind, string][] = [
+  ['ofc', 'Officina core'], ['score', 'Eclipse S-CORE'], ['qnx', 'QNX'],
+  ['aos', 'Android Automotive'], ['xv', 'X-Verse / simulation'], ['plain', 'Open-source infrastructure'],
+];
+---
+
+<figure class="layers not-content" data-layers aria-labelledby="layers-caption">
+  <ul class="legend" aria-label="Colour key">
+    {legend.map(([k, t]) => <li><span class={`sw ${k}`} />{t}</li>)}
+  </ul>
+  {layers.map((l, i) => (
+    <>
+      <section class="layer" aria-label={l.name}>
+        <div class="lbl"><b>{l.name}</b><small>{l.sub}</small></div>
+        <ul class="chips">
+          {l.chips.map(([k, t, s, href]) => <li class={`chip ${k}${href.startsWith('/docs/') ? ' doc' : ''}`}><a href={href} data-tip-title={t} data-tip-desc={lookup(t)?.desc} aria-label={`${t}: ${lookup(t)?.desc ?? s}`}><b>{t}</b><span>{s}</span></a></li>)}
+        </ul>
+      </section>
+      {i < arrows.length && <div class="down"><span aria-hidden="true">↓</span> {arrows[i]}</div>}
+    </>
+  ))}
+  <figcaption id="layers-caption">Top to bottom: who uses it, the core that receives and runs every job, the mods that know each software stack, the on-premises infrastructure, and the targets where the software under test runs. The core and the infrastructure are the same for everyone; everything stack-specific is a mod.</figcaption>
+</figure>
+
+<script>
+  import { animate } from './diagrams/animate';
+  import { tips } from './diagrams/tips';
+  document.querySelectorAll<HTMLElement>('figure[data-layers]').forEach((fig) => {
+    const layers = [...fig.querySelectorAll<HTMLElement>('section.layer')];
+    const arrows = [...fig.querySelectorAll<HTMLElement>('.down')];
+    animate(fig, {
+      count: layers.length,
+      travels: () => false,
+      begin: (k) => {
+        if (k === 0) {
+          layers.forEach((l) => l.classList.remove('on', 'done'));
+          arrows.forEach((a) => a.classList.remove('on'));
+        }
+        layers.forEach((l) => l.classList.contains('on') && l.classList.replace('on', 'done'));
+        arrows.forEach((a) => a.classList.remove('on'));
+      },
+      frame: () => {},
+      arrive: (k) => {
+        layers[k].classList.add('on');
+        if (arrows[k]) arrows[k].classList.add('on');
+      },
+      dwell: (k) => (k === layers.length - 1 ? 2400 : 1500),
+    });
+    tips(fig);
+  });
+</script>
+
+<style>
+  .layers {
+    --ofc: #137a7f; --ofc-t: #e3f3f3;
+    --score: #1f5ea6; --score-t: #e5edf8;
+    --qnx: #a35a00; --qnx-t: #fbf0e0;
+    --aos: #2d7a31; --aos-t: #e6f2e6;
+    --xv: #6a3fb5; --xv-t: #efe8fa;
+    margin: 1.5rem 0; display: grid; gap: 0.4rem;
+  }
+  :global([data-theme='dark']) .layers {
+    --ofc: #5ec8c8; --ofc-t: #15302f;
+    --score: #74a9ea; --score-t: #16293f;
+    --qnx: #e7a84a; --qnx-t: #33260f;
+    --aos: #73c477; --aos-t: #16301a;
+    --xv: #ad90ea; --xv-t: #2a2140;
+  }
+  .legend { list-style: none; margin: 0 0 0.6rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .sw { width: 0.85rem; height: 0.85rem; border-radius: 3px; border: 2px solid var(--sl-color-gray-4); display: inline-block; }
+  .layer { display: grid; grid-template-columns: 10.5rem 1fr; border: 1px solid var(--sl-color-gray-5); border-radius: 0.6rem; overflow: hidden; background: var(--sl-color-bg); }
+  .lbl { padding: 0.9rem; border-right: 1px solid var(--sl-color-gray-5); display: grid; align-content: start; gap: 0.2rem; background: var(--sl-color-gray-7, var(--sl-color-gray-6)); }
+  .lbl b { font-family: var(--officina-font-display); font-size: var(--sl-text-lg); color: var(--sl-color-white); }
+  .lbl small { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); line-height: 1.4; }
+  .chips { list-style: none; margin: 0; padding: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-content: start; min-width: 0; }
+  .chip { display: grid; gap: 0.1rem; padding: 0.4rem 0.65rem; border-radius: 0.35rem; border: 1.5px solid var(--sl-color-gray-5); background: var(--sl-color-bg); font-size: var(--sl-text-sm); line-height: 1.35; max-width: 100%; }
+  .chip { padding: 0; transition: border-color 0.15s, transform 0.15s; }
+  .chip a { display: grid; gap: 0.1rem; padding: 0.4rem 0.65rem; color: inherit; text-decoration: none; border-radius: inherit; }
+  .chip:hover { border-color: var(--dg-flow); transform: translateY(-1px); }
+  .chip a:focus-visible { outline: 2px solid var(--dg-flow); outline-offset: 2px; }
+  .chip.doc b::after { content: 'docs'; margin-left: 0.4rem; padding: 0 0.3rem; border-radius: 0.25rem; font-size: 0.65rem; font-weight: 600; vertical-align: 1px; color: var(--sl-color-gray-2); border: 1px solid var(--sl-color-gray-4); }
+  .chip b { color: var(--sl-color-white); font-weight: 600; }
+  .chip span { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .ofc { border-color: var(--ofc); background: var(--ofc-t); }
+  .score { border-color: var(--score); background: var(--score-t); }
+  .qnx { border-color: var(--qnx); background: var(--qnx-t); }
+  .aos { border-color: var(--aos); background: var(--aos-t); }
+  .xv { border-color: var(--xv); background: var(--xv-t); }
+  .chip.ofc span, .chip.score span, .chip.qnx span, .chip.aos span, .chip.xv span { color: var(--sl-color-gray-2); }
+  .down { text-align: center; font-family: var(--sl-font-mono); font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .down span { color: var(--dg-flow); display: inline-block; }
+  .layer { transition: border-color 0.3s, box-shadow 0.3s; }
+  .layer.on { border-color: var(--dg-flow); box-shadow: 0 0 0 1px var(--dg-flow); }
+  .layer.done { border-color: color-mix(in srgb, var(--dg-flow) 45%, var(--sl-color-gray-5)); }
+  .down.on span { animation: nudge 0.9s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(3px); } }
+  figcaption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); margin-top: 0.6rem; }
+  @media (max-width: 40rem) {
+    .layer { grid-template-columns: 1fr; }
+    .lbl { border-right: 0; border-bottom: 1px solid var(--sl-color-gray-5); }
+  }
+  @media (prefers-reduced-motion: reduce) { .chip { transition: none; } .chip:hover { transform: none; } }
+</style>

@@ -1,0 +1,46 @@
+---
+title: Simulation
+description: How Officina SDV plugs virtual and physical ECUs into X-Verse co-simulation scenarios with officina-jack-in, as part of every pull request.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../components/diagrams/Diagram.astro';
+
+Scenarios run as part of each pull request, not as a separate lab activity weeks later. **officina-jack-in** connects the simulated world to the ECUs under test.
+
+<Diagram
+  title="Simulation topology: the simulated world connects through officina-jack-in to virtual ECUs and to a real ECU on a bench"
+  height={290}
+  runs={[[0, [1, 2, 3, 4]]]}
+  groups={[
+    { x: 10, y: 20, w: 210, h: 250, label: 'Simulated world' },
+    { x: 480, y: 20, w: 230, h: 250, label: 'ECUs under test', tone: 'accent' },
+  ]}
+  nodes={[
+    { id: 'xv', x: 30, y: 50, w: 170, h: 50, label: 'X-Verse', sub: 'co-simulation' },
+    { id: 'carla', x: 30, y: 120, w: 170, h: 50, label: 'CARLA', sub: 'the simulated world' },
+    { id: 'run', x: 30, y: 190, w: 170, h: 50, label: 'Scenario runner', sub: 'drives the scenario' },
+    { id: 'jack', x: 270, y: 117, w: 160, h: 56, label: 'officina-jack-in', sub: 'Zenoh · SIL Kit', kind: 'ofc' },
+    { id: 'score', x: 500, y: 48, w: 190, h: 44, label: 'S-CORE image', sub: 'virtual ECU', kind: 'ofc' },
+    { id: 'qnx', x: 500, y: 102, w: 190, h: 44, label: 'QNX in QEMU', sub: 'or the QNX Hypervisor', kind: 'ofc' },
+    { id: 'cf', x: 500, y: 156, w: 190, h: 44, label: 'Cuttlefish', sub: 'Android Automotive', kind: 'ofc' },
+    { id: 'hw', x: 500, y: 210, w: 190, h: 44, label: 'Real ECU', sub: 'on a bench', kind: 'ext' },
+  ]}
+  edges={[
+    { d: 'M220,145 H270', both: true, label: 'signals', lx: 245, ly: 138 },
+    { d: 'M430,145 H455 V70 H500', both: true },
+    { d: 'M430,145 H455 V124 H500', both: true },
+    { d: 'M430,145 H455 V178 H500', both: true },
+    { d: 'M430,145 H455 V232 H500', both: true, dashed: true },
+  ]}
+/>
+
+| Component | Role |
+|---|---|
+| **Simulation** | Hosting of X-Verse co-simulation, with CARLA and scenario runners |
+| **officina-jack-in** | Plugs virtual and physical ECUs into a simulated scenario (Zenoh and SIL Kit) |
+| **officina-shells** | Virtual ECUs: S-CORE images, QNX in QEMU, the QNX Hypervisor, Cuttlefish |
+
+The same scenario can run fully virtual, or with a real ECU on a bench: see [Hardware in the loop](/how-it-works/hardware-in-the-loop/). Worked example: [Cruise control on QNX 8.0, checked by replay](/examples/driver-assistance/cruise-control-qnx-replay/).

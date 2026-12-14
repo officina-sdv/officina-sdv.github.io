@@ -1,0 +1,35 @@
+---
+title: Evidence
+description: The record every Officina SDV run leaves - requirement, scenario, rung, result and exact versions, attested per step, in write-once storage.
+---
+
+{/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */}
+{/* SPDX-License-Identifier: Apache-2.0 */}
+
+import Diagram from '../../../components/diagrams/Diagram.astro';
+
+Every pipeline writes its record to write-once storage, so every release carries the proof of what was tested, on what, with which tools: the material an assessor asks for, produced as a side effect of everyday development.
+
+<Diagram
+  title="Evidence chain: requirement, scenario, rung, result and exact versions, one attestation per step, written once to officina-ledger"
+  height={240}
+  runs={[[0, 1, 2, 3, 4]]}
+  groups={[{ x: 5, y: 25, w: 710, h: 100, label: 'One record per run · one attestation per step', tone: 'accent' }]}
+  nodes={[
+    { id: 'req', x: 20, y: 55, w: 118, h: 50, label: 'Requirement' },
+    { id: 'sc', x: 158, y: 55, w: 118, h: 50, label: 'Scenario' },
+    { id: 'ru', x: 296, y: 55, w: 118, h: 50, label: 'Rung', sub: 'R0 … R4' },
+    { id: 're', x: 434, y: 55, w: 118, h: 50, label: 'Result', sub: 'verdict, logs' },
+    { id: 've', x: 572, y: 55, w: 130, h: 50, label: 'Exact versions', sub: 'digests' },
+    { id: 'st', x: 220, y: 165, w: 280, h: 60, label: 'officina-ledger', sub: 'write-once · S3 with object lock', kind: 'store' },
+  ]}
+  edges={[
+    { from: 'req', to: 'sc' },
+    { from: 'sc', to: 'ru' },
+    { from: 'ru', to: 're' },
+    { from: 're', to: 've' },
+    { d: 'M360,125 V165', label: 'written once', lx: 400, ly: 149, note: 'Stored, unchangeable' },
+  ]}
+/>
+
+**officina-ledger** is the evidence index and write-once store. Nothing in it can be changed afterwards, and both streams, build and simulation, write to the same store.

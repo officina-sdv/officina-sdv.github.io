@@ -1,0 +1,133 @@
+/* SPDX-FileCopyrightText: 2026 The Officina SDV Authors */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Officina SDV brand on Starlight: officina red and graphite, from docs/images/brand. */
+
+/* Dark theme, the site default (src/components/ThemeProvider.astro): soft graphite, a calm red. */
+:root {
+  --sl-font: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --officina-font-display: 'Barlow', 'Barlow Fallback', 'Inter', system-ui, sans-serif;
+
+  --sl-color-accent-low: #33292C;
+  --sl-color-accent: #E07A7F;
+  --sl-color-accent-high: #F3C4C6;
+  --sl-color-white: #F1F3F5;
+  --sl-color-gray-1: #DDE1E5;
+  --sl-color-gray-2: #C1C7CD;
+  --sl-color-gray-3: #949CA4;
+  --sl-color-gray-4: #5D656E;
+  --sl-color-gray-5: #383E46;
+  --sl-color-gray-6: #262B31;
+  --sl-color-black: #1E2227;
+}
+
+/* Light theme */
+:root[data-theme='light'] {
+  --sl-color-accent-low: #FBE3E6;
+  --sl-color-accent: #C8102E;
+  --sl-color-accent-high: #7A0A1C;
+  --sl-color-white: #1F2328;
+  --sl-color-gray-1: #30363D;
+  --sl-color-gray-2: #424A53;
+  --sl-color-gray-3: #5A626B;
+  --sl-color-gray-4: #9199A1;
+  --sl-color-gray-5: #D8DCE0;
+  --sl-color-gray-6: #EEF0F2;
+  --sl-color-gray-7: #F6F7F8;
+  --sl-color-black: #FFFFFF;
+}
+
+h1, h2, h3,
+.hero h1 {
+  font-family: var(--officina-font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.site-title img { height: 2rem; width: auto; }
+
+/* Red marks the brand and the links, never a whole surface: a red box reads as an alert.
+   Cards and the note aside sit on graphite; the caution aside keeps Starlight's warning colour. */
+.card {
+  --sl-card-border: var(--sl-color-gray-5);
+  --sl-card-bg: var(--sl-color-gray-6);
+}
+.card .icon { color: var(--sl-color-text-accent); }
+.starlight-aside--note {
+  --sl-color-asides-text-accent: var(--sl-color-white);
+  --sl-color-asides-border: var(--sl-color-gray-4);
+  background-color: var(--sl-color-gray-6);
+}
+.starlight-aside--note .starlight-aside__icon { color: var(--sl-color-gray-2); }
+
+/* Links and the current page in the brand red, not Starlight's pale pink. */
+:root { --sl-color-text-accent: var(--sl-color-accent); }
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+  background-color: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+  box-shadow: inset 3px 0 0 var(--sl-color-accent);
+}
+
+/* Screenshots and diagrams with a light background keep it, framed, in both themes. */
+img.shot { display: block; width: 100%; height: auto; background: #ffffff; border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; padding: 0.5rem; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.shots figure { margin: 0; }
+.shots figcaption { margin-top: 0.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+@media (max-width: 50rem) { .shots { grid-template-columns: 1fr; } }
+
+/* Diagram colours. Blue is activity and flow, green is done or passed, red is kept for errors and refusals,
+   so a diagram in motion never looks like something went wrong. */
+:root {
+  --dg-flow: #7aa7e6;
+  --dg-ok: #4cb782;
+  --dg-bad: #e6767d;
+  --dg-warn: #d9a441;
+}
+:root[data-theme='light'] {
+  --dg-flow: #2f6db3;
+  --dg-ok: #177a41;
+  --dg-bad: #b4323e;
+  --dg-warn: #8f5e0f;
+}
+
+/* The description shown over a diagram block (src/components/diagrams/tips.ts). */
+.dg, .sq, figure[data-layers] { position: relative; }
+.dg-tip { position: absolute; z-index: 5; width: min(18rem, 90%); display: grid; gap: 0.3rem; padding: 0.7rem 0.85rem; border-radius: 0.6rem; background: var(--sl-color-black); border: 1px solid var(--dg-flow); box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6); pointer-events: none; font-size: var(--sl-text-sm); line-height: 1.45; }
+.dg-tip[hidden] { display: none; }
+.dg-tip strong { color: var(--sl-color-white); }
+.dg-tip span { color: var(--sl-color-gray-2); }
+.dg-tip em { font-style: normal; font-size: var(--sl-text-xs); color: var(--dg-flow); }
+.dg-tip em[hidden] { display: none; }
+
+/* "Pause animation", first in every animated figure (src/components/diagrams/animate.ts). */
+.dg-pause { display: block; margin: 0 0 0.4rem auto; min-height: 2rem; padding: 0.25rem 0.7rem; font: inherit; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); background: transparent; border: 1px solid var(--sl-color-gray-4); border-radius: 0.4rem; cursor: pointer; }
+.dg-pause:hover { color: var(--sl-color-white); border-color: var(--sl-color-gray-3); }
+.dg-pause:focus-visible { outline: 2px solid var(--sl-color-white); outline-offset: 2px; }
+@media (max-width: 50rem) { .dg-pause { min-height: 2.75rem; padding-inline: 1rem; } }
+
+.dg-swipe { margin: 0.35rem 0 0; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); text-align: right; }
+.dg-swipe[hidden] { display: none; }
+
+/* Technical reports (Examples): an IEEE-like layout, numbered sections, captions and references. */
+.paper-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.paper-meta span:first-child { font-family: var(--sl-font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--sl-color-text-accent); }
+.paper-abstract { border-block: 1px solid var(--sl-color-gray-5); padding-block: 1rem; text-align: justify; hyphens: auto; }
+.paper-abstract p { font-size: var(--sl-text-sm); }
+.sl-markdown-content figure { margin: 1.5rem 0; }
+.sl-markdown-content figcaption { margin-top: 0.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.sl-markdown-content p > em:only-child { display: block; text-align: center; font-size: var(--sl-text-sm); font-style: normal; font-variant: small-caps; letter-spacing: 0.04em; color: var(--sl-color-gray-2); }
+.paper-toc { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 1rem 0 0; font-size: var(--sl-text-sm); }
+.paper-toc a { color: var(--sl-color-gray-2); text-decoration: none; }
+.paper-toc a:hover { color: var(--sl-color-text-accent); }
+@media (max-width: 50rem) { .paper-toc a { padding-block: 0.6rem; } }
+.refs { font-size: var(--sl-text-sm); padding-inline-start: 2.5rem; }
+.refs li { padding-inline-start: 0.25rem; overflow-wrap: anywhere; }
+.refs li::marker { content: '[' counter(list-item) ']  '; color: var(--sl-color-gray-3); }
+.refs li:target { background: var(--sl-color-gray-6); outline: 1px solid var(--sl-color-gray-5); border-radius: 0.25rem; }
+
+/* A wider reading column, so block diagrams have room; running text keeps a readable line. */
+:root { --sl-content-width: 54rem; }
+.sl-markdown-content > :is(p, ul, ol) { max-width: 72ch; }
+.sl-markdown-content > p:has(> em:only-child) { max-width: none; }
