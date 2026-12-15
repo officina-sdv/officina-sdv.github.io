@@ -17,9 +17,10 @@ import Diagram from '../../../../components/diagrams/Diagram.astro';
 import ExampleNav from '../../../../components/examples/ExampleNav.astro';
 import pass from '../../../../assets/examples/cruise-control-qnx/report-pass.png';
 import fail from '../../../../assets/examples/cruise-control-qnx/report-fail.png';
+import poster from '../../../../assets/examples/cruise-control-qnx/video-poster.jpg';
 
 {/* The YouTube id of the demonstration video, once it is published. */}
-export const videoId = '';
+export const videoId = 'nVraGsQxKBE';
 
 <ExampleNav />
 
@@ -44,8 +45,9 @@ export const videoId = '';
 
 <DemoVideo
   youtubeId={videoId}
+  poster={poster}
   title="Cruise control on QNX 8.0, checked by replay"
-  caption="The recorded drive, the QNX 8.0 guest, the Raspberry Pi 5, the verdicts and the green and red checks."
+  caption="Three minutes: the problem, the platform, then the recorded drive, the QNX 8.0 guest, the Raspberry Pi 5, the verdicts and the green and red runs."
 />
 
 ## I. Introduction
